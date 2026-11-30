@@ -1,0 +1,116 @@
+# Build the kernel, imsd and fp6-mobian-support packages with the same script
+# as a local build (tools/fp6-build.sh -d). A tag publishes them as a GitHub
+# release; docs.yml then rebuilds the apt repository on the Pages site from
+# the releases. No image is built here: an image carries its builder's LUKS
+# volume key and SSH key, so it is nobody's to publish.
+name: packages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths:
+      - 'kernel/**'
+      - 'packaging/**'
+      - 'tools/**'
+      - '.github/workflows/packages.yml'
+  pull_request:
+    paths:
+      - 'kernel/**'
+      - 'packaging/**'
+      - 'tools/**'
+      - '.github/workflows/packages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare the runner
+        run: |
+          # The kernel tree and the build containers need more room than the
+          # runner has free
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          # imsd is built as arm64 under emulation
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
+          df -h /
+
+      # The patches come one by one from two forges; keep them, so a build
+      # only depends on those forges when the series changes
+      - uses: actions/cache@v6
+        with:
+          path: work/kernel/dl
+          key: kernel-dl-${{ hashFiles('kernel/upstream.txt', 'kernel/regen.sh') }}
+
+      # The kernel is most of the build time. A tag can only read caches saved
+      # on main, which is why pushes to main build too.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            work/.done-kernel
+            work/kernel/*.deb
+            work/kernel/*.dsc
+            work/kernel/*.tar.xz
+          key: kernel-${{ hashFiles('kernel/**', 'tools/Containerfile.debbuild', 'tools/fp6-build.sh') }}
+
+      - name: Build
+        run: tools/fp6-build.sh -d -w work
+
+      - name: Check the kernel packages
+        run: |
+          cd work/out
+          sha256sum -- *
+          for f in linux-image-*.deb; do
+            dpkg-deb -c "$f" | grep -q 'milos-fairphone-fp6\.dtb$' ||
+              { echo "$f has no FP6 DTB" >&2; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: work/out
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs
+          path: work/logs
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: out
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd out
+          # The binaries and, next to them, the source they were built from
+          ls ./*.dsc ./*.orig.tar.xz ./*.debian.tar.xz >/dev/null
+          {
+            echo "Packages for the Fairphone (Gen. 6), built by the \`packages\` workflow from this tag."
+            echo "Install them from the apt repository: see the install page."
+            echo
+            echo '```'
+            sha256sum -- *
+            echo '```'
+          } >../notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" --notes-file ../notes.md -- *

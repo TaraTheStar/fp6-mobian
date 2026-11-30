@@ -71,6 +71,10 @@ encrypted Phosh image unless told otherwise (`-p` for a plain root,
 boot image, the raw rootfs and the packages end up in `fp6-work/out/`. The
 steps below are what it runs.
 
+`tools/fp6-build.sh -d` stops after the packages (1.1 to 1.3) and needs no
+key and no KVM. It's what the `packages` workflow runs to build the
+[apt repository](#6-updates).
+
 ### 1.1 Kernel
 
 The kernel source package is Mobian's `qcom-linux` packaging, set to 7.3, with
@@ -305,12 +309,42 @@ intact), RAM-boot the microSD system, and repair `boot_a` from there. With
 slot b active, the microSD system's own guard leaves `boot_a` alone. Then
 `fastboot set_active a`.
 
-## 6. Kernel updates
+## 6. Updates
 
 `apt` installs a new `linux-image-*-milos` → `update-initramfs` → the guard
 rebuilds the boot image and writes it to the active slot, with the same checks.
 Initramfs rebuilds triggered by other packages go the same way. Test one update
 cycle (`apt-get reinstall ./linux-image-7.3-milos_*.deb`) before you rely on the phone.
+
+Until these packages are in Mobian, tagged versions of them are built by this
+repository's `packages` workflow and served as an apt repository. The
+workflow attaches the packages and their source to a
+[release](https://github.com/TaraTheStar/fp6-mobian/releases). To get updates
+from it on the phone:
+
+```sh
+sudo curl -fsSLo /etc/apt/keyrings/fp6-mobian.asc https://tarathestar.github.io/fp6-mobian/apt/fp6-mobian.asc
+gpg --show-keys --with-fingerprint /etc/apt/keyrings/fp6-mobian.asc
+sudo tee /etc/apt/sources.list.d/fp6-mobian.sources <<'EOF'
+Types: deb
+URIs: https://tarathestar.github.io/fp6-mobian/apt
+Suites: forky
+Components: main
+Architectures: arm64
+Signed-By: /etc/apt/keyrings/fp6-mobian.asc
+EOF
+sudo apt update
+```
+
+The fingerprint must be `58EE 1017 0C37 367F 9C5A  E47B 880F 36E9 4B1B AC40`,
+the key in `packaging/apt-key.asc`. That key signs nothing else, and its
+secret half exists only as a secret of this repository's workflow.
+
+A kernel from this repository reaches the boot partition the moment apt
+installs it, so trusting the repository means trusting whoever controls it
+with the phone's kernel. Upgrade when you can watch the reboot, and leave
+unattended upgrades off for it. The kernel's version is part of the package
+name: a new kernel series is a new package to install, not an upgrade.
 
 An apt pin in fp6-mobian-support keeps Debian's and Mobian's own kernels off
 the phone, because they can't boot it.
