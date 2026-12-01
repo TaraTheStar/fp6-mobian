@@ -13,8 +13,15 @@ pieces for Debian/Mobian and records what it took.
 > **Before you touch a phone, read [docs/reproduce.md](docs/reproduce.md).**
 > On the FP6, `fastboot flash boot` erases the modem's NV data (calibration,
 > cellular, eSIM), and the `boot` partition carries AVB data that a careless
-> `dd` destroys. The install procedure here avoids both. All of it is at your
-> own risk, with no warranty (see [Licences](#licences)).
+> `dd` destroys. The install procedure here avoids both.
+>
+> **You do this at your own risk.** All of it has been installed on a single
+> phone, by the person who wrote it, on one carrier; nobody else has followed
+> the procedure from start to finish yet. Replacing a phone's operating system
+> can leave it without calls, without its data, or unable to boot, as on any
+> phone running mobile Linux. Nobody here takes responsibility for a damaged
+> phone, lost data or missed calls, and there is no warranty (see
+> [Licences](#licences)). Keep a second phone within reach until you trust it.
 
 ## Why
 
