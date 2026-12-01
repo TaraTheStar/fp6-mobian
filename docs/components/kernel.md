@@ -64,9 +64,10 @@ already includes out of `upstream.txt`, regenerate `series` and
 `patches.sha256`, and add a changelog entry in `kernel/packaging/`.
 
 A new series is a new package name. `linux-image-milos`, built from the
-fp6-mobian-support source, depends on the current series' package: change
-that dependency when the series changes, and installed phones get the new
-kernel as an upgrade.
+fp6-mobian-support source, depends on the current series' package and has
+the series as its version: change `KSERIES` in that package's `debian/rules`
+when the series changes, and installed phones get the new kernel as an
+upgrade.
 
 7.3.7 includes six of the patches: the camcc and videocc bindings and the
 camera power domains from `milos/`; the DPS310 shift-enable bit, the UFS
