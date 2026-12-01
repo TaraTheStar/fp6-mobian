@@ -8,18 +8,19 @@ patches go to Linux through their authors.
 
 ## What it is
 
-Linux v7.3 from kernel.org with four patch directories, in the layout Mobian's
+Linux v7.3.7 from kernel.org with four patch directories, in the layout Mobian's
 `qcom-linux` packaging already uses (`debian/patches/<origin>/`):
 
 | Directory | Count | Source |
 |---|---|---|
-| `milos/` | 32 | [milos-mainline] tag `v7.3.0-milos` (commit `939a2ad2`): 40 commits on v7.3, minus 8 empty separator commits. Mostly `FROMGIT` (queued for 7.4/7.5) and `FROMLIST` (panel, touch, GPU, Iris, q6apm) |
-| `catcrafts/` | 72 | [Catcrafts milos-linux] branch `combined-stable` (commit `27825d9f`), linearized. Microphone codec WCD9378, main camera IMX896 + DW9784 + CAMSS C-PHY (incl. 9 patches by David Heidelberg), OV13B10 and milos CAMSS (5 by nondescriptpointer), IMU/barometer/light/magnetometer variants, NFC S3NRN4V, UFS and GENI suspend fixes, qrtr HELLO (Joonhoe Kim), pmic_glink, BT wake level, ramoops |
+| `milos/` | 29 | [milos-mainline] tag `v7.3.0-milos` (commit `939a2ad2`): 40 commits on v7.3, minus 8 empty separator commits and 3 that 7.3.7 includes. Mostly `FROMGIT` (queued for 7.4/7.5) and `FROMLIST` (panel, touch, GPU, Iris, q6apm) |
+| `catcrafts/` | 69 | [Catcrafts milos-linux] branch `combined-stable` (commit `27825d9f`), linearized, minus 3 that 7.3.7 includes. Microphone codec WCD9378, main camera IMX896 + DW9784 + CAMSS C-PHY (incl. 9 patches by David Heidelberg), OV13B10 and milos CAMSS (5 by nondescriptpointer), IMU/barometer/light/magnetometer variants, NFC S3NRN4V, UFS and GENI suspend fixes, qrtr HELLO (Joonhoe Kim), pmic_glink, BT wake level, ramoops |
 | `debian/` | 1 | regdb certificates, from Mobian's `wip/tiol/7.2-milos` |
 | `mobian/` | 1 | disable the in-kernel PD mapper, from the same branch |
 
 **This repository adds no kernel code.** What it adds is:
 1. the 7.3 rebase of Mobian's milos packaging (tiol's branch was on 7.2),
+   kept on the 7.3 stable updates,
 2. a faithful linearization of Catcrafts' merge-based tree into a quilt
    series,
 3. a rewritten `milos.config` fragment,
@@ -42,7 +43,8 @@ add nodes at the same spot of `milos-fairphone-fp6.dts` (the content is
 unchanged; only the position moved): the WCD9378 codec node, the sensor I²C bus, and the
 VL53L3 ToF node.
 
-Verification chain, each step byte-identical:
+Verification chain on v7.3, where the two trees exist to compare against,
+each step byte-identical:
 1. kernel.org v7.3 + `milos/` == the milos-mainline `v7.3.0-milos` tarball
    (sha512 pinned by postmarketOS)
 2. … + `catcrafts/` == the Catcrafts `combined-stable` tree
@@ -53,11 +55,25 @@ does: no binary, rename or mode-change hunks. Tooling:
 `tools/export-catcrafts-series.sh`, `tools/catcrafts-order.py`,
 `tools/replicate-graph.py`, `tools/splice-ref.py`.
 
+### Stable updates
+
+The package follows the 7.3 stable releases under the same name, as Mobian's
+`mobian-sc7280-7.3` does, so each one is an upgrade of the installed kernel.
+For a new release: point `regen.sh` at its tarball, take the commits it
+already includes out of `upstream.txt`, regenerate `series` and
+`patches.sha256`, and add a changelog entry in `kernel/packaging/`.
+
+7.3.7 includes six of the patches: the camcc and videocc bindings and the
+camera power domains from `milos/`; the DPS310 shift-enable bit, the UFS
+power-down during suspend and the qrtr HELLO fix from `catcrafts/`. The other
+100 apply with `git am`, which takes no fuzz, and each one's diff is the same
+as on v7.3 apart from line numbers.
+
 ### Rebuilding the series from upstream
 
 The patches aren't stored in this repository. `kernel/regen.sh` fetches each
 upstream commit as a patch (`kernel/upstream.txt`, in series order), applies
-them with `git am` on kernel.org's v7.3, regenerates the series with
+them with `git am` on kernel.org's v7.3.7, regenerates the series with
 `git format-patch`, and checks every patch against `kernel/patches.sha256`
 (without its first line, which carries a commit id). It then assembles the
 source package: `qcom-linux` at tiol's pinned commit, `kernel/packaging/*.patch`,
@@ -159,7 +175,7 @@ boot image rewritten → boots).
 
 - tiol's MR !58 for 7.2 was closed unmerged. **Talk to tiol first**, so the
   effort isn't forked.
-- 72 Catcrafts patches are mostly not posted upstream. Mobian says it doesn't
+- 69 Catcrafts patches are mostly not posted upstream. Mobian says it doesn't
   package heavily device-specific kernels, so the more of `catcrafts/` reaches
   the lists, the easier the MR. The audio parts matter most (no microphone without them).
 - Mobian may want an LTS base rather than 7.3.

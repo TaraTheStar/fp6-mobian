@@ -90,7 +90,7 @@ kernel/regen.sh ../kernel-build          # about 2 minutes plus downloads
 podman build -t fp6-debbuild:forky -f tools/Containerfile.debbuild tools
 cd ../kernel-build
 podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" \
-    -v "$PWD":/build -w /build/linux-7.3-milos-7.3 fp6-debbuild:forky \
+    -v "$PWD":/build -w /build/linux-7.3-milos-7.3.7 fp6-debbuild:forky \
     dpkg-buildpackage -a arm64 -Pcross -d -us -uc -b
 ```
 
