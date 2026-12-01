@@ -21,15 +21,16 @@
 # the kernel and imsd source packages, and (without -d) the image.
 set -eu
 
-IMSD_REPO=https://forgejo.catcrafts.net/Catcrafts/imsd.git
-IMSD_TAG=v1.1.0
-IMSD_COMMIT=547361a4d476014adccf66170adea19d762bc9e8
 RECIPES_REPO=https://salsa.debian.org/Mobian-team/mobian-recipes.git
 RECIPES_COMMIT=a4fff86693de2526e4de1d0497b74b2400986e6f
 KSRC=linux-7.3-milos-7.3.7
 
 TOOLS=$(dirname "$(realpath "$0")")
 REPO=$(dirname "$TOOLS")
+# The imsd pin lives with its packaging, so an imsd update leaves this
+# script, and with it the other packages' inputs, alone
+. "$REPO/packaging/imsd/upstream"
+IMSD_TAG=v$IMSD_VER
 
 usage() { sed -n '7,17p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 KEY="" W="$(dirname "$REPO")/fp6-work" ENV=phosh CRYPT=-c FORCE=0 DEBS=0 ONLY=""
@@ -134,14 +135,14 @@ if ! done_already imsd; then
     [ -d imsd-git ] || run imsd git clone -q "$IMSD_REPO" imsd-git
     got=$(git -C imsd-git rev-parse "$IMSD_TAG^{commit}")
     [ "$got" = "$IMSD_COMMIT" ] || { echo "imsd $IMSD_TAG is $got, expected $IMSD_COMMIT" >&2; exit 1; }
-    git -C imsd-git archive --prefix=imsd-1.1.0/ "$IMSD_TAG" | xz >imsd_1.1.0.orig.tar.xz
-    rm -rf imsd-1.1.0 && tar xf imsd_1.1.0.orig.tar.xz
-    cp -r "$REPO/packaging/imsd/debian" imsd-1.1.0/
+    git -C imsd-git archive --prefix=imsd-$IMSD_VER/ "$IMSD_TAG" | xz >imsd_$IMSD_VER.orig.tar.xz
+    rm -rf imsd-$IMSD_VER && tar xf imsd_$IMSD_VER.orig.tar.xz
+    cp -r "$REPO/packaging/imsd/debian" imsd-$IMSD_VER/
     run imsd podman build --arch arm64 -t fp6-imsd:forky-arm64 -f "$TOOLS/Containerfile.imsd" "$TOOLS"
     run imsd podman run --rm --arch arm64 --userns=keep-id --user "$(id -u):$(id -g)" \
-        -v "$W/imsd":/w:Z -w /w fp6-imsd:forky-arm64 dpkg-source -b imsd-1.1.0
+        -v "$W/imsd":/w:Z -w /w fp6-imsd:forky-arm64 dpkg-source -b imsd-$IMSD_VER
     run imsd podman run --rm --arch arm64 --userns=keep-id --user "$(id -u):$(id -g)" \
-        -v "$W/imsd":/w:Z -w /w/imsd-1.1.0 fp6-imsd:forky-arm64 dpkg-buildpackage -us -uc -b
+        -v "$W/imsd":/w:Z -w /w/imsd-$IMSD_VER fp6-imsd:forky-arm64 dpkg-buildpackage -us -uc -b
     finish imsd
 fi
 ls "$W"/imsd/imsd_*_arm64.deb

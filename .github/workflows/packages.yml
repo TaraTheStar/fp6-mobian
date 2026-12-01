@@ -59,7 +59,9 @@ jobs:
 
       # The kernel is nearly all of the build time, so a finished build is
       # kept until its inputs change. A tag can only read caches saved on
-      # main, which is why pushes to main build too.
+      # main, which is why pushes to main build too. The build script is not
+      # in the key, since every package's changes touch it: change the number
+      # when its kernel stage changes.
       - uses: actions/cache/restore@v6
         if: matrix.stage == 'kernel'
         id: kernel
@@ -69,7 +71,7 @@ jobs:
             work/kernel/*.deb
             work/kernel/*.dsc
             work/kernel/*.tar.xz
-          key: kernel-${{ hashFiles('kernel/**', 'tools/Containerfile.debbuild', 'tools/fp6-build.sh') }}
+          key: kernel-1-${{ hashFiles('kernel/**', 'tools/Containerfile.debbuild') }}
 
       - name: Build
         run: tools/fp6-build.sh -d -o ${{ matrix.stage }} -w work
