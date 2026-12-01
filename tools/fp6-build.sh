@@ -5,9 +5,11 @@
 # docs/reproduce.md, as one command. Nothing here touches a phone.
 #
 # Usage: tools/fp6-build.sh -k KEY.pub [-w DIR] [-e ENV] [-p] [-f]
-#        tools/fp6-build.sh -d [-w DIR] [-f]
+#        tools/fp6-build.sh -d [-o STAGE] [-w DIR] [-f]
 #   -k KEY.pub  SSH public key the image accepts for `mobian` (required)
 #   -d          packages only: no image, so no key, KVM or phone tools needed
+#   -o STAGE    with -d, only kernel, imsd or support. imsd alone also builds
+#               on an arm64 host, natively
 #   -w DIR      work directory (default: fp6-work next to this repository)
 #   -e ENV      phosh (default) or plasma-mobile
 #   -p          plain root filesystem instead of an encrypted one
@@ -29,9 +31,9 @@ KSRC=linux-7.3-milos-7.3
 TOOLS=$(dirname "$(realpath "$0")")
 REPO=$(dirname "$TOOLS")
 
-usage() { sed -n '7,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
-KEY="" W="$(dirname "$REPO")/fp6-work" ENV=phosh CRYPT=-c FORCE=0 DEBS=0
-while getopts k:w:e:pfdh o; do
+usage() { sed -n '7,17p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+KEY="" W="$(dirname "$REPO")/fp6-work" ENV=phosh CRYPT=-c FORCE=0 DEBS=0 ONLY=""
+while getopts k:w:e:pfdo:h o; do
     case $o in
         k) KEY=$OPTARG ;;
         w) W=$OPTARG ;;
@@ -39,6 +41,7 @@ while getopts k:w:e:pfdh o; do
         p) CRYPT="" ;;
         f) FORCE=1 ;;
         d) DEBS=1 ;;
+        o) ONLY=$OPTARG ;;
         *) usage ;;
     esac
 done
@@ -52,6 +55,9 @@ if [ "$DEBS" = 0 ]; then
     KEY=$(realpath "$KEY")
 fi
 case $ENV in phosh|plasma-mobile) ;; *) echo "-e: phosh or plasma-mobile" >&2; exit 2 ;; esac
+case $ONLY in ""|kernel|imsd|support) ;; *) echo "-o: kernel, imsd or support" >&2; exit 2 ;; esac
+[ -z "$ONLY" ] || [ "$DEBS" = 1 ] || { echo "-o needs -d: the image takes every package" >&2; exit 2; }
+wanted() { [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]; }
 mkdir -p "$W/logs" "$W/out"
 W=$(realpath "$W")
 
@@ -80,9 +86,13 @@ need podman podman;  need git git;  need curl curl;  need xz xz-utils
 need python3 python3
 [ "$DEBS" = 1 ] || { need simg2img android-sdk-libsparse-utils; need fastboot fastboot; need adb adb; }
 [ -n "$missing" ] && { echo "missing; on Debian: sudo apt install$missing"; fail=1; }
-[ "$(uname -m)" = x86_64 ] || { echo "the containers and fakemachine expect an x86-64 host"; fail=1; }
+# The kernel is cross-built in an amd64 container, and so is the topology
+case "$(uname -m)/$ONLY" in
+    x86_64/*|aarch64/imsd) ;;
+    *) echo "this needs an x86-64 host (imsd alone also builds on arm64)"; fail=1 ;;
+esac
 [ "$DEBS" = 1 ] || { [ -r /dev/kvm ] && [ -w /dev/kvm ]; } || { echo "/dev/kvm isn't usable: enable KVM and add yourself to the kvm group"; fail=1; }
-grep -qs '^enabled' /proc/sys/fs/binfmt_misc/qemu-aarch64 ||
+! wanted imsd || [ "$(uname -m)" = aarch64 ] || grep -qs '^enabled' /proc/sys/fs/binfmt_misc/qemu-aarch64 ||
     { echo "no qemu-aarch64 binfmt handler (imsd is built under emulation); on Debian: sudo apt install qemu-user-binfmt"; fail=1; }
 [ "$fail" = 0 ] || exit 1
 if [ "$DEBS" = 0 ]; then
@@ -97,6 +107,7 @@ fi
 echo "work directory: $W ($(df -h --output=avail "$W" | tail -n 1 | tr -d ' ') free)"
 
 # ---------------------------------------------------------------- kernel
+if wanted kernel; then
 say "kernel: linux-image-7.3-milos (about 2 minutes plus downloads, then the build)"
 if ! done_already kernel; then
     mkdir -p "$W/kernel"
@@ -113,8 +124,10 @@ if ! done_already kernel; then
     finish kernel
 fi
 ls "$W"/kernel/linux-image-7.3-milos_*_arm64.deb
+fi
 
 # ---------------------------------------------------------------- imsd
+if wanted imsd; then
 say "imsd: $IMSD_TAG (about 10 minutes under qemu)"
 if ! done_already imsd; then
     mkdir -p "$W/imsd"; cd "$W/imsd"
@@ -132,8 +145,10 @@ if ! done_already imsd; then
     finish imsd
 fi
 ls "$W"/imsd/imsd_*_arm64.deb
+fi
 
 # ---------------------------------------------------------------- support
+if wanted support; then
 say "support: fp6-mobian-support"
 if ! done_already support; then
     # Built from a copy, so the repository stays clean
@@ -147,6 +162,7 @@ if ! done_already support; then
     finish support
 fi
 ls "$W"/support/fp6-mobian-support_*_all.deb
+fi
 
 # ---------------------------------------------------------------- image
 if [ "$DEBS" = 0 ]; then
@@ -183,15 +199,20 @@ fi
 say "results in $W/out"
 cd "$W/out"
 rm -f ./*.deb ./*.dsc ./*.tar.xz
-cp "$W"/kernel/linux-image-7.3-milos_*_arm64.deb "$W"/kernel/linux-headers-7.3-milos_*_arm64.deb \
-   "$W"/support/fp6-mobian-support_*_all.deb \
-   "$W"/imsd/imsd_*_arm64.deb "$W"/imsd/imsd-ofono_*_arm64.deb "$W"/imsd/imsd-plasma_*_arm64.deb .
+# take GLOB...: copy the stage's packages here; they must exist
+take() { for f in "$@"; do [ -e "$f" ] || { echo "missing: $f" >&2; exit 1; }; cp "$f" .; done; }
 # A work directory whose kernel or imsd stage finished before the source
 # packages were built has none; -f rebuilds them
-for f in "$W"/kernel/linux-7.3-milos_*.dsc "$W"/kernel/linux-7.3-milos_*.tar.xz \
-         "$W"/imsd/imsd_*.dsc "$W"/imsd/imsd_*.tar.xz; do
-    [ ! -e "$f" ] || cp "$f" .
-done
+sources() { for f in "$@"; do [ ! -e "$f" ] || cp "$f" .; done; }
+if wanted kernel; then
+    take "$W"/kernel/linux-image-7.3-milos_*_arm64.deb "$W"/kernel/linux-headers-7.3-milos_*_arm64.deb
+    sources "$W"/kernel/linux-7.3-milos_*.dsc "$W"/kernel/linux-7.3-milos_*.tar.xz
+fi
+if wanted imsd; then
+    take "$W"/imsd/imsd_*_arm64.deb "$W"/imsd/imsd-ofono_*_arm64.deb "$W"/imsd/imsd-plasma_*_arm64.deb
+    sources "$W"/imsd/imsd_*.dsc "$W"/imsd/imsd_*.tar.xz
+fi
+! wanted support || take "$W"/support/fp6-mobian-support_*_all.deb
 if [ "$DEBS" = 1 ]; then
     ls -l
     exit 0

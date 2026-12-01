@@ -72,8 +72,10 @@ boot image, the raw rootfs and the packages end up in `fp6-work/out/`. The
 steps below are what it runs.
 
 `tools/fp6-build.sh -d` stops after the packages (1.1 to 1.3) and needs no
-key and no KVM. It's what the `packages` workflow runs to build the
-[apt repository](#6-updates).
+key and no KVM; with `-o kernel`, `-o imsd` or `-o support` it builds that one
+alone. It's what the `packages` workflow runs to build the
+[apt repository](#6-updates), with imsd on an arm64 runner, where it needs no
+emulation.
 
 ### 1.1 Kernel
 

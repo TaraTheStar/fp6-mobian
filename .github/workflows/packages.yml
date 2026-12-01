@@ -27,29 +27,41 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - stage: kernel
+            runner: ubuntu-24.04
+          # On an arm64 runner imsd builds natively; under emulation it takes
+          # longer than the kernel
+          - stage: imsd
+            runner: ubuntu-24.04-arm
+          - stage: support
+            runner: ubuntu-24.04
+    name: ${{ matrix.stage }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 330
     steps:
       - uses: actions/checkout@v7
 
       - name: Prepare the runner
-        run: |
-          # imsd is built as arm64 under emulation
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
+        run: command -v podman || { sudo apt-get update && sudo apt-get install -y --no-install-recommends podman; }
 
       # The patches come one by one from two forges; keep them, so a build
       # only depends on those forges when the series changes
       - uses: actions/cache/restore@v6
+        if: matrix.stage == 'kernel'
         id: dl
         with:
           path: work/kernel/dl
           key: kernel-dl-${{ hashFiles('kernel/upstream.txt', 'kernel/regen.sh') }}
 
-      # The kernel and imsd (under emulation) are nearly all of the build
-      # time, so a finished stage is kept until its inputs change. A tag can
-      # only read caches saved on main, which is why pushes to main build too.
+      # The kernel is nearly all of the build time, so a finished build is
+      # kept until its inputs change. A tag can only read caches saved on
+      # main, which is why pushes to main build too.
       - uses: actions/cache/restore@v6
+        if: matrix.stage == 'kernel'
         id: kernel
         with:
           path: |
@@ -59,50 +71,41 @@ jobs:
             work/kernel/*.tar.xz
           key: kernel-${{ hashFiles('kernel/**', 'tools/Containerfile.debbuild', 'tools/fp6-build.sh') }}
 
-      - uses: actions/cache/restore@v6
-        id: imsd
-        with:
-          path: |
-            work/.done-imsd
-            work/imsd/*.deb
-            work/imsd/*.dsc
-            work/imsd/*.tar.xz
-          key: imsd-${{ hashFiles('packaging/imsd/**', 'tools/Containerfile.imsd', 'tools/fp6-build.sh') }}
-
       - name: Build
-        run: tools/fp6-build.sh -d -w work
+        run: tools/fp6-build.sh -d -o ${{ matrix.stage }} -w work
 
       - name: Check the kernel packages
+        if: matrix.stage == 'kernel'
         run: |
-          cd work/out
-          sha256sum -- *
-          for f in linux-image-*.deb; do
+          for f in work/out/linux-image-*.deb; do
             dpkg-deb -c "$f" | grep -q 'milos-fairphone-fp6\.dtb$' ||
               { echo "$f has no FP6 DTB" >&2; exit 1; }
           done
 
+      - run: cd work/out && sha256sum -- *
+
       - uses: actions/upload-artifact@v7
         with:
-          name: packages
+          name: packages-${{ matrix.stage }}
           path: work/out
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: logs
+          name: logs-${{ matrix.stage }}
           path: work/logs
 
-      # Saved even when a later stage failed, so the rerun doesn't pay for
-      # the stages that finished
+      # Saved even when a later step failed, so the rerun doesn't pay for
+      # the build again
       - uses: actions/cache/save@v6
-        if: always() && steps.dl.outputs.cache-hit != 'true' && hashFiles('work/kernel/dl/**') != ''
+        if: always() && matrix.stage == 'kernel' && steps.dl.outputs.cache-hit != 'true' && hashFiles('work/kernel/dl/**') != ''
         with:
           path: work/kernel/dl
           key: ${{ steps.dl.outputs.cache-primary-key }}
 
       - uses: actions/cache/save@v6
-        if: always() && steps.kernel.outputs.cache-hit != 'true' && hashFiles('work/.done-kernel') != ''
+        if: always() && matrix.stage == 'kernel' && steps.kernel.outputs.cache-hit != 'true' && hashFiles('work/.done-kernel') != ''
         with:
           path: |
             work/.done-kernel
@@ -110,16 +113,6 @@ jobs:
             work/kernel/*.dsc
             work/kernel/*.tar.xz
           key: ${{ steps.kernel.outputs.cache-primary-key }}
-
-      - uses: actions/cache/save@v6
-        if: always() && steps.imsd.outputs.cache-hit != 'true' && hashFiles('work/.done-imsd') != ''
-        with:
-          path: |
-            work/.done-imsd
-            work/imsd/*.deb
-            work/imsd/*.dsc
-            work/imsd/*.tar.xz
-          key: ${{ steps.imsd.outputs.cache-primary-key }}
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
@@ -130,7 +123,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: packages
+          pattern: packages-*
+          merge-multiple: true
           path: out
 
       - name: Publish the release
