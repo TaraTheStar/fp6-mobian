@@ -55,7 +55,7 @@ with that. Until then, everyone builds their own with `tools/fp6-build.sh`.
 | 5 GHz WiFi: extract the FP6 board data (`bdwlan`) from vendor and submit a `board-2.bin` | ath11k board files → linux-firmware | |
 | GPS: Catcrafts' ModemManager patches (AFW client unlock, position report → NMEA) | ModemManager (draft MR !1463) | |
 | 5G SA data, the ModemManager crash during bring-up | ModemManager | try 1.25.x first |
-| SMS over IP in imsd, so 5G SA can carry SMS and `fp6-lte-pin` can go | Catcrafts imsd | |
+| SMS over IP reaching the messaging app, so 5G SA can carry SMS and `fp6-lte-pin` can go. imsd has it since 1.2.0, on an interface of its own | Catcrafts imsd, Chatty | |
 | libcamera: IMX896/OV13B10 helpers, softISP AF, AWB clamp (16 patches) | libcamera | some already proposed by others |
 | Snapshot opens the new camera before closing the old one | GNOME Snapshot / PipeWire libcamera plugin | inferred; confirm the cause first |
 | Front camera S5KKD1 driver | Linux | new driver; Fairphone may have documentation |

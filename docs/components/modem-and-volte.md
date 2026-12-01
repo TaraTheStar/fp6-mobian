@@ -48,7 +48,7 @@ What we found along the way:
 
 ## Packaging (Debian toolchain only)
 
-**Source:** [imsd] v1.1.0, GPL-3.0-only.
+**Source:** [imsd] v1.2.5, GPL-3.0-only.
 **Packages:** `imsd` (daemon, helpers, systemd unit, D-Bus and polkit policy),
 `imsd-ofono` (GNOME Calls), `imsd-plasma` (Plasma Dialer; built, not tested).
 **Upstream target:** the patches to Catcrafts; the packaging to Debian (ITP, Section net).
@@ -60,7 +60,7 @@ fetches git repositories at build time. Debian needs an offline build with its o
 
 | Patch | What | Scope | Tested |
 |---|---|---|---|
-| 0001 CMake build | mirrors `project.cpp`: `imsd-core` and `imsd-bus` module libraries, five executables, eight test suites. `import std` comes from building libc++'s own `std.cppm` (found through `libc++.modules.json`) as an ordinary module library, so CMake's experimental `import std` gate isn't needed. The house lint rules (fetched at build time) aren't run | generic | 0 warnings; 8/8 tests on amd64 and arm64 |
+| 0001 CMake build | mirrors `project.cpp`: `imsd-core` and `imsd-bus` module libraries, five executables, nine test suites. `import std` comes from building libc++'s own `std.cppm` (found through `libc++.modules.json`) as an ordinary module library, so CMake's experimental `import std` gate isn't needed. The house lint rules (fetched at build time) aren't run | generic | 9/9 tests on arm64 |
 | 0002 P-CSCFs that didn't answer go last | `ims-pdn-up.sh --stopped` runs as `ExecStopPost=`. When imsd exited non-zero after a fresh registration to a discovered P-CSCF, that address is recorded in `/var/lib/imsd/pcscf-bad`, with sequence numbers rather than times (the clock may be wrong early in boot), keeping the last 16. Each bring-up orders the PCO list: unrecorded addresses first, in PCO order, then recorded ones, least recently failed first, so a list where everything fails still cycles. An admin-set `PCSCF=` is never recorded | generic, any carrier | dead first P-CSCF → restart after 120 s → second P-CSCF → REGISTERED |
 | 0003 call audio targets | `IMSD_PLAY_TARGET`/`IMSD_REC_TARGET` → `--target`, `IMSD_PLAY_CHANNEL`/`IMSD_REC_CHANNEL` → `--channel-map` for `pw-play`/`pw-record`. Unset: unchanged behaviour | generic | calls |
 | 0004 SIGTERM before SIGKILL | as root the helpers run as `sudo -u <user> pw-*`, and sudo can't relay SIGKILL, so killing it left the tool running. Now SIGTERM, then SIGKILL after 1 s | generic **bug fix** | mic released after calls |
@@ -92,12 +92,41 @@ refuses to load a mismatched module.
 
 - `imsd-plasma` doesn't install upstream's `/etc/skel` autostart override (a
   lintian error); its `README.Debian` has the per-account step instead.
-- The version is `1.1.0-1`, still `UNRELEASED`; `Forwarded: not-yet` on all
+- The version is `1.2.5-1`, still `UNRELEASED`; `Forwarded: not-yet` on all
   patches until they're sent.
 - Sending 0001 to Catcrafts would make a separate Debian build system unnecessary.
-- Rebuilt from `packaging/imsd/` the binaries are byte-identical to the
-  `1.1.0-0~fp6test6` packages on the phone; only comments, the changelog and
-  the copyright file changed.
+
+### What 1.2 changes on a phone that ran 1.1.0
+
+The results on this page are from 1.1.0. 1.2.5 registers on T-Mobile US from
+a clean boot, with its defaults and with `ISIM=0`, and calls work both ways
+with either. Its defaults differ in three places, each with a setting in
+`/etc/imsd.env` that restores what 1.1.0 did:
+
+| Default in 1.2.5 | What changed | As in 1.1.0 |
+|---|---|---|
+| `ISIM=1` | a card with an ISIM registers the identity the ISIM holds and answers the challenge there, instead of the names derived from the IMSI | `ISIM=0` |
+| `EALG=aes-cbc,null` | the null cipher is offered beside AES | `EALG=aes-cbc` |
+| `CRLF_KEEPALIVE=0` | no keepalive on the idle flow to the P-CSCF; it was one every 30 s | `CRLF_KEEPALIVE=30` |
+
+**Reboot after upgrading from 1.1.0.** The new imsd resumes the registration
+the old one left, then registers afresh with the ISIM's identity; the network
+refused that with a 401, and imsd waits about 20 minutes before it tries
+again. Until then there are no calls. The wait is kept in `/run`, so a reboot
+ends it, and a registration from a clean boot goes through.
+
+**Changing `ISIM` can cost incoming calls for a couple of hours.** The two
+settings register under different private identities, so the new registration
+doesn't replace the old one, which stays with the network until it expires.
+After a switch from `ISIM=0` to the default, outgoing calls worked at once
+and incoming ones never reached the phone; they did the next morning, with
+nothing changed on the phone. That the leftover registration took them is the
+likely cause, not a proven one. The upgrade from 1.1.0 is such a switch.
+
+SMS over IP exists since 1.2.0, behind `SMS_OVER_IMS=1`, and stays off here:
+texts received that way go to imsd's own store and interface, which Chatty
+doesn't read, so turning it on would hide incoming texts. `fp6-lte-pin` stays
+for the same reason.
 
 ## Device configuration for imsd (in fp6-mobian-support)
 
@@ -134,6 +163,7 @@ Tested on T-Mobile US: switched `2g,3g,4g,5g / 5g` to `allowed: 4g` about 70 s a
 
 **This is a carrier workaround, not device support.** Where 5G SA carries SMS
 or VoLTE is fine on 5G, it costs speed for nothing. Upstream, it should be opt-in.
-The real fixes are SMS over IP in imsd and 5G SA data in newer ModemManager.
+The real fixes are SMS over IP, which imsd has since 1.2.0 but no ModemManager-based
+messaging app reads yet, and 5G SA data in newer ModemManager.
 
 [imsd]: https://forgejo.catcrafts.net/Catcrafts/imsd

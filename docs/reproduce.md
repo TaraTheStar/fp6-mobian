@@ -104,13 +104,13 @@ out-of-tree modules on the phone, which is untested.
 
 ```sh
 podman build --arch arm64 -t fp6-imsd:forky-arm64 -f tools/Containerfile.imsd tools
-# in a work directory: the orig tarball from upstream tag v1.1.0 (commit 547361a)
-git clone --branch v1.1.0 https://forgejo.catcrafts.net/Catcrafts/imsd.git imsd-git
-git -C imsd-git archive --prefix=imsd-1.1.0/ v1.1.0 | xz > imsd_1.1.0.orig.tar.xz
-tar xf imsd_1.1.0.orig.tar.xz
-cp -r <this repo>/packaging/imsd/debian imsd-1.1.0/
+# in a work directory: the orig tarball from upstream tag v1.2.5 (commit 640d261)
+git clone --branch v1.2.5 https://forgejo.catcrafts.net/Catcrafts/imsd.git imsd-git
+git -C imsd-git archive --prefix=imsd-1.2.5/ v1.2.5 | xz > imsd_1.2.5.orig.tar.xz
+tar xf imsd_1.2.5.orig.tar.xz
+cp -r <this repo>/packaging/imsd/debian imsd-1.2.5/
 podman run --rm --arch arm64 --userns=keep-id --user "$(id -u):$(id -g)" \
-    -v "$PWD":/w:Z -w /w/imsd-1.1.0 fp6-imsd:forky-arm64 \
+    -v "$PWD":/w:Z -w /w/imsd-1.2.5 fp6-imsd:forky-arm64 \
     dpkg-buildpackage -us -uc -b
 ```
 

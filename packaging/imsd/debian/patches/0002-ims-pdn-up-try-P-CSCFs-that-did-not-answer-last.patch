@@ -20,7 +20,7 @@ refused with 401, which puts imsd's registration recovery into a long hold.
 Forwarded: not-yet
 ---
 diff --git a/packaging/ims-pdn-up.sh b/packaging/ims-pdn-up.sh
-index dafc4d9..2b070e8 100644
+index 0342941..fd149ff 100644
 --- a/packaging/ims-pdn-up.sh
 +++ b/packaging/ims-pdn-up.sh
 @@ -40,6 +40,43 @@
@@ -104,12 +104,12 @@ index dafc4d9..2b070e8 100644
                      route_pcscf "${V6%% *}"   # the first: the daemon's fresh target; imsd routes the P-CSCF it uses itself as well (the fresh target, the resumed peer)
                  else
 diff --git a/packaging/imsd.service b/packaging/imsd.service
-index e02aa7f..bdc2043 100644
+index 7c34f90..505d2f5 100644
 --- a/packaging/imsd.service
 +++ b/packaging/imsd.service
-@@ -32,6 +32,8 @@ EnvironmentFile=-/etc/imsd.env
- # registration state (imsreg.state) + media stats live here
- StateDirectory=imsd
+@@ -35,6 +35,8 @@ StateDirectory=imsd
+ # tell any local account when a text arrived
+ StateDirectoryMode=0700
  ExecStart=/usr/bin/imsd
 +# a P-CSCF a failed run registered to goes to the back of later lists
 +ExecStopPost=-/usr/libexec/ims-pdn-up.sh --stopped

@@ -11,10 +11,10 @@ the mic's channel of a stereo capture). Unset or empty: as before.
 Forwarded: not-yet
 ---
 diff --git a/implementations/media.cpp b/implementations/media.cpp
-index 3d24966..7dc43d8 100644
+index cdca9ab..da57d72 100644
 --- a/implementations/media.cpp
 +++ b/implementations/media.cpp
-@@ -477,8 +477,25 @@ Child SpawnPw(bool play, bool toChild, int rate) {
+@@ -476,8 +476,25 @@ Child SpawnPw(bool play, bool toChild, int rate) {
      const char* tool = play ? "pw-play" : "pw-record";
      const char* lat = play ? "40ms" : "20ms";
      std::string rateStr = std::to_string(rate);
