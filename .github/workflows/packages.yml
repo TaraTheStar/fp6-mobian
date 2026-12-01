@@ -34,24 +34,23 @@ jobs:
 
       - name: Prepare the runner
         run: |
-          # The kernel tree and the build containers need more room than the
-          # runner has free
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
           # imsd is built as arm64 under emulation
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
-          df -h /
 
       # The patches come one by one from two forges; keep them, so a build
       # only depends on those forges when the series changes
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: dl
         with:
           path: work/kernel/dl
           key: kernel-dl-${{ hashFiles('kernel/upstream.txt', 'kernel/regen.sh') }}
 
-      # The kernel is most of the build time. A tag can only read caches saved
-      # on main, which is why pushes to main build too.
-      - uses: actions/cache@v6
+      # The kernel and imsd (under emulation) are nearly all of the build
+      # time, so a finished stage is kept until its inputs change. A tag can
+      # only read caches saved on main, which is why pushes to main build too.
+      - uses: actions/cache/restore@v6
+        id: kernel
         with:
           path: |
             work/.done-kernel
@@ -59,6 +58,16 @@ jobs:
             work/kernel/*.dsc
             work/kernel/*.tar.xz
           key: kernel-${{ hashFiles('kernel/**', 'tools/Containerfile.debbuild', 'tools/fp6-build.sh') }}
+
+      - uses: actions/cache/restore@v6
+        id: imsd
+        with:
+          path: |
+            work/.done-imsd
+            work/imsd/*.deb
+            work/imsd/*.dsc
+            work/imsd/*.tar.xz
+          key: imsd-${{ hashFiles('packaging/imsd/**', 'tools/Containerfile.imsd', 'tools/fp6-build.sh') }}
 
       - name: Build
         run: tools/fp6-build.sh -d -w work
@@ -83,6 +92,34 @@ jobs:
         with:
           name: logs
           path: work/logs
+
+      # Saved even when a later stage failed, so the rerun doesn't pay for
+      # the stages that finished
+      - uses: actions/cache/save@v6
+        if: always() && steps.dl.outputs.cache-hit != 'true' && hashFiles('work/kernel/dl/**') != ''
+        with:
+          path: work/kernel/dl
+          key: ${{ steps.dl.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@v6
+        if: always() && steps.kernel.outputs.cache-hit != 'true' && hashFiles('work/.done-kernel') != ''
+        with:
+          path: |
+            work/.done-kernel
+            work/kernel/*.deb
+            work/kernel/*.dsc
+            work/kernel/*.tar.xz
+          key: ${{ steps.kernel.outputs.cache-primary-key }}
+
+      - uses: actions/cache/save@v6
+        if: always() && steps.imsd.outputs.cache-hit != 'true' && hashFiles('work/.done-imsd') != ''
+        with:
+          path: |
+            work/.done-imsd
+            work/imsd/*.deb
+            work/imsd/*.dsc
+            work/imsd/*.tar.xz
+          key: ${{ steps.imsd.outputs.cache-primary-key }}
 
   release:
     if: startsWith(github.ref, 'refs/tags/')

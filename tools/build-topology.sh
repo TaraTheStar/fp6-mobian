@@ -27,7 +27,7 @@ mkdir "$W/build"
 podman build -q -t fp6-tplg:forky -f "$HERE/Containerfile.tplg" "$HERE" >/dev/null
 # The other boards' topologies are built too; some of them log ALSA errors
 # without failing. Only ours is checked.
-podman run --rm --network=none --userns=keep-id \
+podman run --rm --network=none --userns=keep-id --user "$(id -u):$(id -g)" \
     -v "$W/src:/src:ro" -v "$W/build:/build" -w /build fp6-tplg:forky \
     sh -c 'cmake /src >cmake.log 2>&1 && make >make.log 2>&1' \
     || { tail -20 "$W/build/make.log" "$W/build/cmake.log" 2>/dev/null; exit 1; }
