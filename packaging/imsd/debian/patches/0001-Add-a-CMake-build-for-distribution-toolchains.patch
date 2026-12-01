@@ -5,7 +5,7 @@ imsd builds with Crafter.Build (project.cpp), which ships as a Flatpak with
 its own clang/libc++. Distributions must build with their own toolchain and
 without network access, so add a CMake build that mirrors project.cpp:
 imsd-core and imsd-bus as module libraries, the five executables and the
-eight test suites. `import std` is provided by building libc++'s std.cppm as
+nine test suites. `import std` is provided by building libc++'s std.cppm as
 an ordinary module library (found through libc++.modules.json), so CMake's
 experimental `import std` gate is not needed. The house lint rules
 (Crafter.LintRules, fetched at build time by project.cpp) are not run.
@@ -14,15 +14,15 @@ Forwarded: not-yet
 ---
 diff --git a/CMakeLists.txt b/CMakeLists.txt
 new file mode 100644
-index 0000000..8aa62f8
+index 0000000..37f1700
 --- /dev/null
 +++ b/CMakeLists.txt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,141 @@
 +# SPDX-License-Identifier: GPL-3.0-only
 +# CMake build for imsd using a distribution toolchain (clang + libc++ with
 +# `import std`), as an alternative to Crafter.Build's project.cpp.
 +# Mirrors project.cpp: imsd-core (Imsd module, GLib-free), imsd-bus (ImsdBus,
-+# GLib), five executables and eight unit-test suites. The house lint rules
++# GLib), five executables and nine unit-test suites. The house lint rules
 +# (Crafter.LintRules) are not part of this build.
 +cmake_minimum_required(VERSION 3.30)
 +
@@ -33,7 +33,7 @@ index 0000000..8aa62f8
 +# use CMake's experimental support instead.
 +option(IMSD_CMAKE_IMPORT_STD "Use CMake's experimental import std support" OFF)
 +
-+project(imsd VERSION 1.1.0 LANGUAGES CXX)
++project(imsd VERSION 1.2.5 LANGUAGES CXX)
 +
 +set(CMAKE_CXX_STANDARD 26)
 +set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -121,6 +121,7 @@ index 0000000..8aa62f8
 +  interfaces/Imsd-Qmi.cppm
 +  interfaces/Imsd-Sip.cppm
 +  interfaces/Imsd-Sdp.cppm
++  interfaces/Imsd-Sms.cppm
 +  interfaces/Imsd-Messages.cppm
 +  interfaces/Imsd-Engine.cppm)
 +
@@ -146,7 +147,7 @@ index 0000000..8aa62f8
 +
 +include(CTest)
 +if(BUILD_TESTING)
-+  foreach(t Util Aka Ipsec Qmi Messages Engine Sip Sdp)
++  foreach(t Util Aka Ipsec Qmi Messages Engine Sip Sdp Sms)
 +    add_executable(imsd-test-${t} tests/${t}/main.cpp)
 +    target_link_libraries(imsd-test-${t} PRIVATE imsd-core)
 +    add_test(NAME ${t} COMMAND imsd-test-${t})

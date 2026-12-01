@@ -9,10 +9,10 @@ orphaned, with the microphone open after every call. Send SIGTERM first
 Forwarded: not-yet
 ---
 diff --git a/implementations/media.cpp b/implementations/media.cpp
-index 7dc43d8..918506d 100644
+index da57d72..e5c3315 100644
 --- a/implementations/media.cpp
 +++ b/implementations/media.cpp
-@@ -520,6 +520,22 @@ Child SpawnPw(bool play, bool toChild, int rate) {
+@@ -519,6 +519,22 @@ Child SpawnPw(bool play, bool toChild, int rate) {
      return {pid, pipefd[0]};
  }
  
@@ -35,7 +35,7 @@ index 7dc43d8..918506d 100644
  bool ReadExact(int fd, std::uint8_t* buf, std::size_t n) {
      std::size_t got = 0;
      while (got < n) {
-@@ -962,10 +978,7 @@ int main(int argc, char** argv) {
+@@ -961,10 +977,7 @@ int main(int argc, char** argv) {
              }
              st.micOn.store(false);
              close(fd);
@@ -47,7 +47,7 @@ index 7dc43d8..918506d 100644
          });
      }
  
-@@ -1277,12 +1290,12 @@ int main(int argc, char** argv) {
+@@ -1276,12 +1289,12 @@ int main(int argc, char** argv) {
      if (playOn) {
          close(playCh.fd);
          int status;
