@@ -52,8 +52,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir debs
-          for tag in $(gh release list --limit 3 --exclude-drafts --exclude-pre-releases \
-                           --json tagName --jq '.[].tagName'); do
+          # By version, not by date: a release moved to another tag counts
+          # as created that day
+          for tag in $(gh release list --exclude-drafts --exclude-pre-releases \
+                           --json tagName --jq '.[].tagName' | sort -rV | head -n 3); do
             gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
           done
           if ls debs/*.deb >/dev/null 2>&1; then
