@@ -345,8 +345,13 @@ secret half exists only as a secret of this repository's workflow.
 A kernel from this repository reaches the boot partition the moment apt
 installs it, so trusting the repository means trusting whoever controls it
 with the phone's kernel. Upgrade when you can watch the reboot, and leave
-unattended upgrades off for it. The kernel's version is part of the package
-name: a new kernel series is a new package to install, not an upgrade.
+unattended upgrades off for it.
+
+The kernel's series is part of its package name, so a new series is a new
+package. `linux-image-milos` depends on the current one, which makes the next
+series an ordinary upgrade; fp6-mobian-support recommends it, so it's on the
+image and comes with the support package's update. The kernel of the old
+series stays installed until you remove it.
 
 An apt pin in fp6-mobian-support keeps Debian's and Mobian's own kernels off
 the phone, because they can't boot it.

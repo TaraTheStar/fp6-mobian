@@ -13,5 +13,5 @@ execute_before_dh_install:
 # fp6-remoteproc-start is not started on install: it only matters at boot,
 # and starting a remoteproc from a package upgrade is not its job.
 override_dh_installsystemd:
-	dh_installsystemd --no-start fp6-remoteproc-start.service
-	dh_installsystemd fp6-lte-pin.service
+	dh_installsystemd -pfp6-mobian-support --no-start fp6-remoteproc-start.service
+	dh_installsystemd -pfp6-mobian-support fp6-lte-pin.service

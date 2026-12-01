@@ -162,7 +162,7 @@ if ! done_already support; then
         -v "$W/support":/w:Z -w /w/fp6-mobian-support fp6-imsd:forky dpkg-buildpackage -us -uc -b
     finish support
 fi
-ls "$W"/support/fp6-mobian-support_*_all.deb
+ls "$W"/support/fp6-mobian-support_*_all.deb "$W"/support/linux-image-milos_*_all.deb
 fi
 
 # ---------------------------------------------------------------- image
@@ -180,6 +180,7 @@ if ! done_already image "$opts"; then
     run image git -C "$R" apply -p2 --directory=devices/qcom/droid-juicer "$REPO"/patches/droid-juicer/*.patch
     mkdir -p "$R/devices/qcom/packages" "$R/overlays/ssh"
     cp "$W"/kernel/linux-image-7.3-milos_*_arm64.deb "$W"/support/fp6-mobian-support_*_all.deb \
+       "$W"/support/linux-image-milos_*_all.deb \
        "$W"/imsd/imsd_*_arm64.deb "$R/devices/qcom/packages/"
     case $ENV in
         phosh) cp "$W"/imsd/imsd-ofono_*_arm64.deb "$R/devices/qcom/packages/" ;;
@@ -213,7 +214,7 @@ if wanted imsd; then
     take "$W"/imsd/imsd_*_arm64.deb "$W"/imsd/imsd-ofono_*_arm64.deb "$W"/imsd/imsd-plasma_*_arm64.deb
     sources "$W"/imsd/imsd_*.dsc "$W"/imsd/imsd_*.tar.xz
 fi
-! wanted support || take "$W"/support/fp6-mobian-support_*_all.deb
+! wanted support || take "$W"/support/fp6-mobian-support_*_all.deb "$W"/support/linux-image-milos_*_all.deb
 if [ "$DEBS" = 1 ]; then
     ls -l
     exit 0
