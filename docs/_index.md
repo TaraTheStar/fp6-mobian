@@ -6,8 +6,15 @@ MMS and data over LTE/VoLTE, with full-disk encryption.
 > **Before you touch a phone, read [the install page](reproduce.md).** On the
 > FP6, `fastboot flash boot` erases the modem's NV data (calibration, cellular,
 > eSIM), and the `boot` partition carries AVB data that a careless `dd`
-> destroys. The install procedure avoids both. All of it is at your own risk,
-> with no warranty.
+> destroys. The install procedure avoids both.
+>
+> **You do this at your own risk.** All of it has been installed on a single
+> phone, by the person who wrote it, on one carrier; nobody else has followed
+> the procedure from start to finish yet. Replacing a phone's operating system
+> can leave it without calls, without its data, or unable to boot, as on any
+> phone running mobile Linux. Nobody here takes responsibility for a damaged
+> phone, lost data or missed calls, and there is no warranty. Keep a second
+> phone within reach until you trust it.
 
 This is a community port, not an official Mobian device. It covers kernel
 packaging, device glue, a Debian package of the imsd VoLTE daemon, and changes
