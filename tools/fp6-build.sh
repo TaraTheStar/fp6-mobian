@@ -26,7 +26,7 @@ IMSD_TAG=v1.1.0
 IMSD_COMMIT=547361a4d476014adccf66170adea19d762bc9e8
 RECIPES_REPO=https://salsa.debian.org/Mobian-team/mobian-recipes.git
 RECIPES_COMMIT=a4fff86693de2526e4de1d0497b74b2400986e6f
-KSRC=linux-7.3-milos-7.3
+KSRC=linux-7.3-milos-7.3.7
 
 TOOLS=$(dirname "$(realpath "$0")")
 REPO=$(dirname "$TOOLS")

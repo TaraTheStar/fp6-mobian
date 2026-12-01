@@ -12,7 +12,7 @@
 #   published_patches_dir: holds milos/ and catcrafts/ as listed in series
 set -eu
 
-KVER=7.3
+KVER=7.3.7
 K=$(dirname "$(realpath "$0")")
 W=$(realpath "$1"); PUB=$(realpath "$2"); DL=$W/dl
 export GIT_AUTHOR_NAME=regen GIT_AUTHOR_EMAIL=regen@invalid

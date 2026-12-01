@@ -70,7 +70,7 @@ verified VoLTE with imsd on several European carriers on their own image.
 
 ```
                         ┌────────────────────────── host ───────────────────────────┐
-kernel.org v7.3 ─┐      │                                                           │
+kernel.org 7.3.y ┐     │                                                           │
 milos-mainline ──┼─► kernel series + milos.config ─► linux-image-7.3-milos (.deb)    │
 Catcrafts tree ──┘      │                                         │                 │
                         │  fp6-mobian-support (.deb) ─────────────┤                 │
@@ -87,7 +87,7 @@ droid-juicer config ──► │                                               
                         └───────────────────────────────────────────────────────────┘
 ```
 
-- **Kernel** ([components/kernel.md](components/kernel.md)): Linux 7.3,
+- **Kernel** ([components/kernel.md](components/kernel.md)): Linux 7.3 (stable updates),
   the milos-mainline patches (mostly on their way upstream), and the Catcrafts
   tree (microphone, cameras, sensors, NFC, suspend fixes). Packaged with
   Mobian's `qcom-linux` packaging.
