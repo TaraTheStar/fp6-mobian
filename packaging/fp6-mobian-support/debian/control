@@ -43,7 +43,7 @@ Package: linux-image-milos
 Section: kernel
 Architecture: all
 Depends: ${misc:Depends},
-         linux-image-7.3-milos,
+         linux-image-${kernel:Series}-milos,
 Description: Linux for the Fairphone (Gen. 6) (meta-package)
  Depends on the current kernel series for the Qualcomm SM7635 "Milos". The
  series is part of the kernel package's name, so a new one is a new package:

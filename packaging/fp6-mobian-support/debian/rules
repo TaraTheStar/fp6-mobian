@@ -2,8 +2,17 @@
 
 TPLG = audio/MILOS-Fairphone-Gen6-tplg.bin
 
+# The kernel series linux-image-milos depends on
+KSERIES = 7.3
+
 %:
 	dh $@
+
+# linux-image-milos takes the series as its version, not this source's: it
+# should only be an upgrade when the series changes
+override_dh_gencontrol:
+	dh_gencontrol -pfp6-mobian-support
+	dh_gencontrol -plinux-image-milos -- -v$(KSERIES) -Vkernel:Series=$(KSERIES)
 
 # Built from source by tools/build-topology.sh, outside the package build:
 # it needs the audioreach-topology tree and alsatplg, and is not kept in git.
