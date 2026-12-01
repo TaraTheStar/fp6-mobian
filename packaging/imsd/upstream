@@ -1,0 +1,5 @@
+# The imsd release this packaging is for, read by tools/fp6-build.sh.
+# The tag v$IMSD_VER must point at IMSD_COMMIT, or the build stops.
+IMSD_REPO=https://forgejo.catcrafts.net/Catcrafts/imsd.git
+IMSD_VER=1.1.0
+IMSD_COMMIT=547361a4d476014adccf66170adea19d762bc9e8
