@@ -1,5 +1,8 @@
-# Build the docs/ Hugo site and publish it to GitHub Pages.
-# One-time setup: repo Settings → Pages → Source: "GitHub Actions".
+# Build the docs/ Hugo site and publish it to GitHub Pages, with the apt
+# repository under /apt/. A Pages deploy replaces the whole site, so every
+# run rebuilds the repository from the packages attached to the releases.
+# One-time setup: repo Settings → Pages → Source: "GitHub Actions"; an `apt`
+# environment, limited to main, holding the APT_SIGNING_KEY secret.
 name: docs
 
 on:
@@ -7,13 +10,18 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'tools/apt-repo.sh'
+      - 'packaging/apt-key.asc'
       - '.github/workflows/docs.yml'
+  # A release made by the packages workflow raises no release event, so
+  # follow the workflow instead
+  workflow_run:
+    workflows: [packages]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Single in-flight run, latest wins.
 concurrency:
@@ -21,7 +29,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Its own job: the only one that sees the signing key, and it runs nothing
+  # but this repository's script
+  apt:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-24.04
+    environment: apt
+    outputs:
+      published: ${{ steps.fetch.outputs.published }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The newest few releases, so the previous kernel stays installable;
+      # for a file two releases share, the newer one wins
+      - name: Fetch the released packages
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir debs
+          for tag in $(gh release list --limit 3 --exclude-drafts --exclude-pre-releases \
+                           --json tagName --jq '.[].tagName'); do
+            gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
+          done
+          if ls debs/*.deb >/dev/null 2>&1; then
+            echo "published=yes" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and sign the repository
+        if: steps.fetch.outputs.published == 'yes'
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          GNUPGHOME=$(mktemp -d)
+          export GNUPGHOME
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --quiet --import
+          tools/apt-repo.sh debs apt
+          rm -rf "$GNUPGHOME"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.fetch.outputs.published == 'yes'
+        with:
+          name: apt
+          path: apt
+          if-no-files-found: error
+
   build:
+    needs: apt
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -38,6 +96,12 @@ jobs:
       - name: Build
         run: hugo --minify
 
+      - uses: actions/download-artifact@v8
+        if: needs.apt.outputs.published == 'yes'
+        with:
+          name: apt
+          path: docs/public/apt
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/public
@@ -45,6 +109,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

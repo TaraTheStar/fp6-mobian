@@ -41,6 +41,7 @@ to carry my Mobian install over to the new hardware rather than start again.
 | `kernel/` | the patch series and the script that rebuilds it from upstream, `milos.config`, packaging changes against Mobian's `qcom-linux` |
 | `packaging/fp6-mobian-support/` | the device glue package (Debian source package) |
 | `packaging/imsd/` | `debian/` for imsd, imsd-ofono, imsd-plasma |
+| `packaging/apt-key.asc` | the public key of the [apt repository](docs/reproduce.md#6-updates) |
 | `patches/mobian-recipes/` | image recipe changes, as patches against upstream |
 | `patches/droid-juicer/` | the FP6 firmware extraction config |
 | `tools/` | host-side helpers: boot image decoder, log collector, redaction filter, topology build, kconfig and series tools, build containers |
@@ -65,7 +66,9 @@ relicensing.
 Each file says which applies (SPDX header, or `debian/copyright` for packages).
 
 No firmware, partition images or other vendor files are distributed here.
-They are extracted on the phone itself, from the phone's own partitions.
+They are extracted on the phone itself, from the phone's own partitions. The
+packages are published, built from this repository by its own workflow; system
+images are not.
 
 [milos-mainline]: https://github.com/milos-mainline/linux
 [Catcrafts]: https://forgejo.catcrafts.net/Catcrafts
