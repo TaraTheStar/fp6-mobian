@@ -16,6 +16,7 @@ Depends: ${misc:Depends},
          qbootctl,
          qcom-phone-utils,
          qcom-support-common,
+Recommends: linux-image-milos,
 Description: Fairphone (Gen. 6) support for Mobian
  Device glue for the Fairphone (Gen. 6) (Qualcomm SM7635 "Milos") on Mobian:
   - a boot write guard in place of qcom-phone-utils' zz-qcom-bootimg
@@ -37,3 +38,14 @@ Description: Fairphone (Gen. 6) support for Mobian
     /etc/default/fp6-lte-pin);
   - no system suspend, and an apt pin that keeps kernels that can't boot the
     phone off it.
+
+Package: linux-image-milos
+Section: kernel
+Architecture: all
+Depends: ${misc:Depends},
+         linux-image-7.3-milos,
+Description: Linux for the Fairphone (Gen. 6) (meta-package)
+ Depends on the current kernel series for the Qualcomm SM7635 "Milos". The
+ series is part of the kernel package's name, so a new one is a new package:
+ with this one installed, it arrives as an upgrade. The kernel of the series
+ before stays installed, and can be removed once the new one has booted.
