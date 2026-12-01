@@ -76,7 +76,7 @@ fi
 
 TMP="$(mktemp -d /tmp/fp6-bootimg.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
-"$MAKE_BOOTIMG" "$TMP/boot.img" "$VERSION"
+FP6_BOOTIMG_NO_HINT=1 "$MAKE_BOOTIMG" "$TMP/boot.img" "$VERSION"
 SIZE="$(stat -c %s "$TMP/boot.img")"
 if [ "$SIZE" -gt "$MAX" ]; then
     echo "W: fp6 guard: the new boot image is ${SIZE} bytes; only ${MAX} fit before the AVB vbmeta"
