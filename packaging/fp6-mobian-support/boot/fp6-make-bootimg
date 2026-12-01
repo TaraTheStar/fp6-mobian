@@ -38,4 +38,6 @@ mkbootimg -o "$OUT" --header_version 2 --pagesize 4096 \
     --kernel "$TMP/kernel-dtb" --ramdisk "/boot/initrd.img-${KVER}" \
     --cmdline "$CMDLINE"
 echo "I: wrote $OUT (kernel ${KVER}, root ${ROOT}, $(stat -c %s "$OUT") bytes)"
-echo "I: on the host:  scp ${SUDO_USER:-mobian}@10.66.0.1:$OUT . && fastboot boot $(basename "$OUT")"
+# The guard writes the image itself; the hint is for whoever asked for a file
+[ -n "${FP6_BOOTIMG_NO_HINT:-}" ] ||
+    echo "I: to RAM-boot it, on the host:  scp ${SUDO_USER:-mobian}@10.66.0.1:$OUT . && fastboot boot $(basename "$OUT")"

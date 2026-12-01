@@ -1,3 +1,10 @@
+fp6-mobian-support (0.3) UNRELEASED; urgency=medium
+
+  * The boot guard no longer prints fp6-make-bootimg's RAM-boot hint: it
+    read as if the update needed a manual step.
+
+ -- Tara <tarathestar@proton.me>  Tue, 01 Dec 2026 18:00:00 +0000
+
 fp6-mobian-support (0.2) UNRELEASED; urgency=medium
 
   * New package linux-image-milos, which depends on the current kernel
