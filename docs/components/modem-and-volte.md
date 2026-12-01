@@ -98,15 +98,30 @@ refuses to load a mismatched module.
 
 ### What 1.2 changes on a phone that ran 1.1.0
 
-The results on this page are from 1.1.0. 1.2.5 builds and passes its tests;
-it hasn't run on the phone yet. Its defaults differ in three places, each
-with a setting in `/etc/imsd.env` that restores what 1.1.0 did:
+The results on this page are from 1.1.0. 1.2.5 registers on T-Mobile US from
+a clean boot, with its defaults and with `ISIM=0`, and calls work both ways
+with either. Its defaults differ in three places, each with a setting in
+`/etc/imsd.env` that restores what 1.1.0 did:
 
 | Default in 1.2.5 | What changed | As in 1.1.0 |
 |---|---|---|
 | `ISIM=1` | a card with an ISIM registers the identity the ISIM holds and answers the challenge there, instead of the names derived from the IMSI | `ISIM=0` |
 | `EALG=aes-cbc,null` | the null cipher is offered beside AES | `EALG=aes-cbc` |
 | `CRLF_KEEPALIVE=0` | no keepalive on the idle flow to the P-CSCF; it was one every 30 s | `CRLF_KEEPALIVE=30` |
+
+**Reboot after upgrading from 1.1.0.** The new imsd resumes the registration
+the old one left, then registers afresh with the ISIM's identity; the network
+refused that with a 401, and imsd waits about 20 minutes before it tries
+again. Until then there are no calls. The wait is kept in `/run`, so a reboot
+ends it, and a registration from a clean boot goes through.
+
+**Changing `ISIM` can cost incoming calls for a couple of hours.** The two
+settings register under different private identities, so the new registration
+doesn't replace the old one, which stays with the network until it expires.
+After a switch from `ISIM=0` to the default, outgoing calls worked at once
+and incoming ones never reached the phone; they did the next morning, with
+nothing changed on the phone. That the leftover registration took them is the
+likely cause, not a proven one. The upgrade from 1.1.0 is such a switch.
 
 SMS over IP exists since 1.2.0, behind `SMS_OVER_IMS=1`, and stays off here:
 texts received that way go to imsd's own store and interface, which Chatty
