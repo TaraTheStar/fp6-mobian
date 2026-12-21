@@ -356,6 +356,37 @@ series stays installed until you remove it.
 An apt pin in fp6-mobian-support keeps Debian's and Mobian's own kernels off
 the phone, because they can't boot it.
 
+### Release candidates
+
+A second suite, `forky-rc`, has the released packages plus those of the
+current release candidate. To test candidates on a phone, add it:
+
+```sh
+sudo sed -i 's/^Suites: forky$/Suites: forky forky-rc/' /etc/apt/sources.list.d/fp6-mobian.sources
+sudo apt update && sudo apt upgrade
+```
+
+A candidate kernel replaces the installed one, because the package keeps its
+name. Have the [microSD system](#rollback) ready before the reboot, in case
+it doesn't boot. If it does, the last releases are still in the repository:
+`sudo apt install linux-image-7.3-milos=<version>` goes back.
+
+Making a release, on `main`:
+
+1. Tag `vX-rc1`. The `packages` workflow builds it and publishes a
+   pre-release, and the `docs` workflow puts it in `forky-rc`.
+2. Test it on the phone. If something has to change, fix it on `main` and tag
+   `vX-rc2`.
+3. Tag `vX` **on the candidate's commit**
+   (`git tag vX "$(git rev-list -n 1 vX-rc2)"`). The workflow publishes the
+   candidate's files without building again, so what ships is what was
+   tested. It stops if the newest candidate is another commit.
+
+A package whose contents change needs a new version, also between two
+candidates (`7.3.10-1`, then `7.3.10-2`): apt goes by the version, and a phone
+that has the first wouldn't get the second. The workflow refuses to publish
+otherwise. A tag without a candidate is built and released directly.
+
 ## 7. Make it yours
 
 - Change the LUKS passphrase and the user password **on the phone**:

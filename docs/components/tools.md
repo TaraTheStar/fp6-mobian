@@ -7,7 +7,8 @@ Host-side helpers, mostly read-only analysis. Python tools run with `python3 -I`
 | Tool | What |
 |---|---|
 | `fp6-build.sh` | build everything on the host: checks the host, then the kernel, imsd, fp6-mobian-support and the image, in one work directory. Resumes after a failure. `-d` builds the packages only, `-o` one of them. See [../reproduce.md](../reproduce.md#1-build) |
-| `apt-repo.sh` | turn a directory of packages into a signed apt repository, and refuse a signature that `packaging/apt-key.asc` doesn't verify. The `docs` workflow runs it over the released packages. See [../reproduce.md](../reproduce.md#6-updates) |
+| `apt-repo.sh` | turn the released packages and a release candidate's into a signed apt repository with two suites, and refuse a signature that `packaging/apt-key.asc` doesn't verify. The `docs` workflow runs it. See [../reproduce.md](../reproduce.md#6-updates) |
+| `release-check.sh` | for the `packages` workflow: find the candidate a tag promotes, and refuse a package whose contents changed under a released version. See [../reproduce.md](../reproduce.md#release-candidates) |
 | `fp6-phone.sh` | the checks around the install, read-only on partitions: back up the NV partitions and `boot_a` and verify the copy, check the AVB data and image size before writing `boot`, the NV check after the install, the first-boot checks. The writes themselves stay manual |
 | `bootimg-info.py` | decode an Android boot image header (v0–v2) with no external tools: sizes, addresses, page size, os_version and patch level, cmdline, DTB magic |
 | `fp6-collect.sh` | run on the phone as root: collect logs and state (journal, dmesg, remoteprocs, firmware status, sound, modem, sensors, cameras, power) into a tarball. Read-only. **The output contains device identifiers**; review it before sharing |
