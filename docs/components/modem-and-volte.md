@@ -48,7 +48,7 @@ What we found along the way:
 
 ## Packaging (Debian toolchain only)
 
-**Source:** [imsd] v1.2.5, GPL-3.0-only.
+**Source:** [imsd] v1.2.7, GPL-3.0-only.
 **Packages:** `imsd` (daemon, helpers, systemd unit, D-Bus and polkit policy),
 `imsd-ofono` (GNOME Calls), `imsd-plasma` (Plasma Dialer; built, not tested).
 **Upstream target:** the patches to Catcrafts; the packaging to Debian (ITP, Section net).
@@ -92,7 +92,7 @@ refuses to load a mismatched module.
 
 - `imsd-plasma` doesn't install upstream's `/etc/skel` autostart override (a
   lintian error); its `README.Debian` has the per-account step instead.
-- The version is `1.2.5-1`, still `UNRELEASED`; `Forwarded: not-yet` on all
+- The version is `1.2.7-1`, still `UNRELEASED`; `Forwarded: not-yet` on all
   patches until they're sent.
 - Sending 0001 to Catcrafts would make a separate Debian build system unnecessary.
 
@@ -101,9 +101,13 @@ refuses to load a mismatched module.
 The results on this page are from 1.1.0. 1.2.5 registers on T-Mobile US from
 a clean boot, with its defaults and with `ISIM=0`, and calls work both ways
 with either. Its defaults differ in three places, each with a setting in
-`/etc/imsd.env` that restores what 1.1.0 did:
+`/etc/imsd.env` that restores what 1.1.0 did. 1.2.7 changes none of them. It
+retries a call refused with 422 (Session Interval Too Small), sends the
+serving cell in requests and responses within a dialog, and no longer writes a
+late answer to a reused descriptor. It builds and passes its tests, but hasn't
+run on the phone:
 
-| Default in 1.2.5 | What changed | As in 1.1.0 |
+| Default since 1.2 | What changed | As in 1.1.0 |
 |---|---|---|
 | `ISIM=1` | a card with an ISIM registers the identity the ISIM holds and answers the challenge there, instead of the names derived from the IMSI | `ISIM=0` |
 | `EALG=aes-cbc,null` | the null cipher is offered beside AES | `EALG=aes-cbc` |

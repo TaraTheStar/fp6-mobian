@@ -33,7 +33,7 @@ index 0000000..37f1700
 +# use CMake's experimental support instead.
 +option(IMSD_CMAKE_IMPORT_STD "Use CMake's experimental import std support" OFF)
 +
-+project(imsd VERSION 1.2.5 LANGUAGES CXX)
++project(imsd VERSION 1.2.7 LANGUAGES CXX)
 +
 +set(CMAKE_CXX_STANDARD 26)
 +set(CMAKE_CXX_STANDARD_REQUIRED ON)
