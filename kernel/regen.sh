@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 # Rebuild the linux-7.3-milos source package from its upstream sources:
-#   - Linux 7.3.7 from kernel.org (sha256 pinned);
+#   - Linux 7.3.10 from kernel.org (sha256 pinned);
 #   - milos-mainline and Catcrafts commits, fetched one by one as patches
 #     (upstream.txt, in series order) and applied with `git am` on top of it;
 #     the commits a stable update already includes are no longer listed;
-#     three Catcrafts patches first get a fix-up (fixups/), which moves their
-#     DTS hunks to where they land in the linear series;
+#     some Catcrafts patches first get a fix-up (fixups/), which moves their
+#     hunks to where they land in the linear series;
 #   - debian/ from Mobian's qcom-linux branch wip/tiol/7.2-milos (pinned
 #     commit), plus packaging/*.patch, milos.config, README.milos-linux and
 #     series from this directory.
@@ -14,7 +14,7 @@
 # the first line, which carries a commit id that differs from tree to tree).
 #
 # Usage: kernel/regen.sh <work_dir>
-# Leaves in <work_dir>: linux-7.3-milos_7.3.7.orig.tar.xz and linux-7.3-milos-7.3.7/
+# Leaves in <work_dir>: linux-7.3-milos_7.3.10.orig.tar.xz and linux-7.3-milos-7.3.10/
 # (source + debian/), ready for dpkg-buildpackage. Downloads stay in
 # <work_dir>/dl and are reused by later runs.
 set -eu
@@ -22,10 +22,10 @@ set -eu
 # The package is named after the series and keeps that name across its
 # stable updates, so an update is an upgrade of the installed package
 KSERIES=7.3
-KVER=7.3.7
+KVER=7.3.10
 SRCPKG=linux-$KSERIES-milos
 TARBALL_URL=https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$KVER.tar.xz
-TARBALL_SHA256=c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d
+TARBALL_SHA256=42d0e97a7573f377b98f372b69a71c4e7551c9694937917134f076d4961030a1
 MILOS_URL=https://github.com/milos-mainline/linux/commit
 CATCRAFTS_URL=https://forgejo.catcrafts.net/Catcrafts/milos-linux/commit
 QCOM_LINUX_URL=https://salsa.debian.org/Mobian-team/devices/kernels/qcom-linux.git

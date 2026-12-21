@@ -58,7 +58,7 @@ with that. Until then, everyone builds their own with `tools/fp6-build.sh`.
 | SMS over IP reaching the messaging app, so 5G SA can carry SMS and `fp6-lte-pin` can go. imsd has it since 1.2.0, on an interface of its own | Catcrafts imsd, Chatty | |
 | libcamera: IMX896/OV13B10 helpers, softISP AF, AWB clamp (16 patches) | libcamera | some already proposed by others |
 | Snapshot opens the new camera before closing the old one | GNOME Snapshot / PipeWire libcamera plugin | inferred; confirm the cause first |
-| Front camera S5KKD1 driver | Linux | new driver; Fairphone may have documentation |
+| Front camera S5KKD1 driver | Linux | driver by milos-mainline, marked WIP, with fixes by Catcrafts; theirs to post |
 | Suspend: UFS resume on milos, WCN6755 reset on idle | Linux (UFS, ath11k) | |
 | battmgr: input current limit stuck at 100 mA on a PC port | Linux (`qcom_battmgr`, gadget → battmgr) | `qcom-battmgr-usb/input_current_limit` reads 100000 (µA): mainline never tells battmgr the gadget is configured, and the property is read-only in `qcom_battmgr.c`. Fix: make `USB_INPUT_CURR_LIMIT` writable, or forward `usb_gadget_vbus_draw` to battmgr (500 mA) |
 | Side switch (`SW_MUTE_DEVICE`) → a user-chosen action (mute, DND, airplane mode) | Phosh / feedbackd | |

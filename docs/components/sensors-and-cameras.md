@@ -31,10 +31,10 @@ compass and barometer readings.
 |---|---|---|
 | Main | Sony IMX896 (LYT-700C), C-PHY, DW9784 OIS/AF | streams via libcamera and PipeWire, 720p and 1080p |
 | Ultra-wide | OmniVision OV13B10 | streams, same |
-| Front | Samsung S5KKD1 (CCI1, address 0x3d) | **no driver anywhere**; the DT only has a comment |
+| Front | Samsung S5KKD1 (CCI1, address 0x3d) | `s5kkd1` driver in the kernel since 7.3.10-1; not tested here |
 
-Kernel support is all `catcrafts/` (CAMSS for milos, C-PHY, both sensor
-drivers, DW9784, the rotation fix).
+Kernel support: CAMSS for milos and the S5KKD1 and OV13B10 drivers from
+`milos/`; C-PHY, IMX896, DW9784 and fixes to the rest from `catcrafts/`.
 
 **Limits:**
 - **One sensor at a time:** both sensors share one CAMSS media device, and
@@ -48,7 +48,8 @@ drivers, DW9784, the rotation fix).
   OV13B10, softISP autofocus, an AWB clamp. Without them the ultra-wide is soft
   and auto-exposure is weak. Some of those patches are already upstream merge
   requests by others.
-- **Front camera:** a new driver. The FP5's S5KJN1 driver is the closest template.
+- **All or none:** CAMSS registers no camera before all three sensors have
+  bound, so one that fails to probe takes the others with it.
 
 **Upstream:** libcamera (sensor helpers, softISP AF); Snapshot (close
-before open, once the cause is confirmed); Linux (an S5KKD1 driver; posting the `catcrafts/` camera patches).
+before open, once the cause is confirmed); Linux (posting the `milos/` and `catcrafts/` camera patches).

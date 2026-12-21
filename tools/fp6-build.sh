@@ -23,7 +23,7 @@ set -eu
 
 RECIPES_REPO=https://salsa.debian.org/Mobian-team/mobian-recipes.git
 RECIPES_COMMIT=a4fff86693de2526e4de1d0497b74b2400986e6f
-KSRC=linux-7.3-milos-7.3.7
+KSRC=linux-7.3-milos-7.3.10
 
 TOOLS=$(dirname "$(realpath "$0")")
 REPO=$(dirname "$TOOLS")
