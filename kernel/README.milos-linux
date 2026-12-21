@@ -1,48 +1,62 @@
 Patches origin
 --------------
 
-Base: Linux v7.3.7 (kernel.org linux-7.3.7.tar.xz, sha256
-c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d, matches
+Base: Linux v7.3.10 (kernel.org linux-7.3.10.tar.xz, sha256
+42d0e97a7573f377b98f372b69a71c4e7551c9694937917134f076d4961030a1, matches
 kernel.org sha256sums.asc; signature of that file not checked).
 
 For out-of-tree device support, patches were imported from the following
 community-maintained kernel forks:
   * milos:     https://github.com/milos-mainline/linux
-               tag v7.3.0-milos (939a2ad25846b29eb6c33a69aa47f41ce1b2f4fc)
-               40 commits on v7.3; 8 are empty "-------------" separators and
-               are not carried, leaving 32 patches; v7.3.7 includes 3 of
-               them, leaving 29.
+               tag v7.3.7-milos (9a87e74770713cc3b4115f1fd027e5e930d0f7e0)
+               40 patches: the 29 of v7.3.0-milos that v7.3.7 doesn't
+               include, and 11 of the 16 commits since. Of the other five,
+               v7.3.5 includes the qrtr HELLO fix, v7.3.9 includes "mark
+               egpio as a GPIO pin function", and three only touch
+               fp6_defconfig.
   * catcrafts: https://forgejo.catcrafts.net/Catcrafts/milos-linux
-               branch combined-stable @ 27825d9fdbd75e7281e74b44149c8c19da129793
-               (85 commits on v7.3.0-milos: 72 patches + 13 topic-branch merges;
-               v7.3.7 includes 3 of the patches, leaving 69)
+               branch combined-stable @ 7d14059cb689171c845ee7e943c96fa542d786e2
+               89 patches (see "Linearization" for what is left out)
 
 Those patchsets were last synced on the following dates:
-  * milos:     2026-11-10
-  * catcrafts: 2026-11-10
+  * milos:     2026-12-20
+  * catcrafts: 2026-12-20
 
 Linearization of catcrafts/
 ---------------------------
-combined-stable is a merge of topic branches. It was rebuilt commit by commit
-(merges included) from Forgejo's per-commit .patch / merge .diff files, verified
-identical to Forgejo's v7.3.0-milos...combined-stable diff, then rebased into
-a linear series. Three patches needed their DTS hunks re-placed because
-topic branches add nodes at the same spot of milos-fairphone-fp6.dts (content
-unchanged, position only):
+combined-stable is a merge of topic branches. The series lists its commits
+topic by topic, without:
+  * the first camera support (branches camera and camera-main), which
+    combined-stable replaces with camera-best-737, and the reverts that take
+    milos-mainline's camera support out for the merge and back in;
+  * the DPS310, UFS suspend and qrtr HELLO fixes, which v7.3.7 includes, and
+    the reverts of the first two;
+  * "q6dsp-lpass-clocks: set drvdata before registering clocks", which
+    v7.3.8 includes;
+  * the fp6_defconfig refresh. This package doesn't use that file; its
+    config comes from debian/config/.
+
+Seven patches needed hunks re-placed (position and context only), because
+topic branches add lines at the same spot:
   0012 arm64: dts: qcom: milos-fairphone-fp6: add WCD9378 codec node and capture dai-link
   0021 arm64: dts: qcom: milos-fairphone-fp6: add sensor i2c bus and magnetometer
-  0055 arm64: dts: qcom: milos-fairphone-fp6: add the VL53L3 ToF ranger
+  0024 arm64: dts: qcom: milos-fairphone-fp6: add IMU
+  0033 arm64: dts: qcom: milos-fairphone-fp6: reserve a ramoops region
+  0044 wifi: ath11k: ahb: clear the power save SMP2P state before the firmware starts
+  0054 wifi: ath11k: ahb: select QCOM_RPROC_COMMON instead of depending on it
+  0071 arm64: dts: qcom: milos-fairphone-fp6: connect the main camera
 
 Verification
 ------------
-On v7.3, where the two trees exist to compare against:
-  v7.3 + milos/            == milos-mainline v7.3.0-milos tarball (pmaports sha512 pin)
-  ... + catcrafts/         == Catcrafts combined-stable tree
-  ... + debian/ + mobian/  == the above plus exactly those two patches
+On v7.3.7, where the two trees exist to compare against, and leaving
+arch/arm64/configs/fp6_defconfig aside:
+  v7.3.7 + milos/ (and the egpio patch above)
+                           == milos-mainline v7.3.7-milos
+  ... + catcrafts/ (and the lpass-clocks patch above)
+                           == Catcrafts combined-stable
 Whole series applies with `patch -p1 -F0` (as dpkg-source 3.0 (quilt) does);
 no binary, rename or mode-change hunks.
-On v7.3.7 the remaining patches apply with `git am`, and each one's diff is
-the same as on v7.3 apart from line numbers.
+On v7.3.10 the patches apply with `git am`, which takes no fuzz.
 
 debian/ and mobian/ patches were taken from Mobian-team qcom-linux branch
-wip/tiol/7.2-milos and apply unchanged on 7.3.7.
+wip/tiol/7.2-milos and apply unchanged on 7.3.10.

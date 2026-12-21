@@ -8,13 +8,13 @@ patches go to Linux through their authors.
 
 ## What it is
 
-Linux v7.3.7 from kernel.org with four patch directories, in the layout Mobian's
+Linux v7.3.10 from kernel.org with four patch directories, in the layout Mobian's
 `qcom-linux` packaging already uses (`debian/patches/<origin>/`):
 
 | Directory | Count | Source |
 |---|---|---|
-| `milos/` | 29 | [milos-mainline] tag `v7.3.0-milos` (commit `939a2ad2`): 40 commits on v7.3, minus 8 empty separator commits and 3 that 7.3.7 includes. Mostly `FROMGIT` (queued for 7.4/7.5) and `FROMLIST` (panel, touch, GPU, Iris, q6apm) |
-| `catcrafts/` | 69 | [Catcrafts milos-linux] branch `combined-stable` (commit `27825d9f`), linearized, minus 3 that 7.3.7 includes. Microphone codec WCD9378, main camera IMX896 + DW9784 + CAMSS C-PHY (incl. 9 patches by David Heidelberg), OV13B10 and milos CAMSS (5 by nondescriptpointer), IMU/barometer/light/magnetometer variants, NFC S3NRN4V, UFS and GENI suspend fixes, qrtr HELLO (Joonhoe Kim), pmic_glink, BT wake level, ramoops |
+| `milos/` | 40 | [milos-mainline] tag `v7.3.7-milos` (commit `9a87e747`), minus what 7.3.10 includes and the changes to its `fp6_defconfig`. Mostly `FROMGIT` (queued for 7.4/7.5) and `FROMLIST` (panel, touch, GPU, Iris, q6apm, UBWC), plus `WIP` cameras: CAMSS for milos, front S5KKD1, ultra-wide OV13B10 |
+| `catcrafts/` | 89 | [Catcrafts milos-linux] branch `combined-stable` (commit `7d14059c`), linearized. Microphone codec WCD9378, main camera IMX896 + DW9784 + CAMSS C-PHY (incl. 9 patches by David Heidelberg), front and ultra-wide camera fixes, IMU/barometer/light/magnetometer variants, NFC S3NRN4V, GENI suspend fix, audio clocks released across suspend, WLAN power save and packet filter, glink wakeup, pmic_glink, BT wake level, ramoops |
 | `debian/` | 1 | regdb certificates, from Mobian's `wip/tiol/7.2-milos` |
 | `mobian/` | 1 | disable the in-kernel PD mapper, from the same branch |
 
@@ -35,20 +35,23 @@ tree, `milos-fairphone-fp6.dts`, is upstream, and Mobian already has a
 
 ## Linearization
 
-`combined-stable` is a merge of topic branches. It was rebuilt commit by commit,
-merges included, from the forge's per-commit patches. It was checked to be identical to the
-forge's `v7.3.0-milos...combined-stable` diff, then rebased into a linear
-series. Three DTS patches needed their hunks re-placed, because topic branches
-add nodes at the same spot of `milos-fairphone-fp6.dts` (the content is
-unchanged; only the position moved): the WCD9378 codec node, the sensor I²C bus, and the
-VL53L3 ToF node.
+`combined-stable` is a merge of topic branches. The series lists its commits
+topic by topic and leaves out what cancels itself or is upstream: the first
+camera support, which `camera-best-737` replaces, the reverts around that
+swap, the fixes that 7.3.10 includes, and the `fp6_defconfig` refresh. This
+package doesn't use that file. Seven patches needed hunks re-placed, because
+topic branches add lines at the same spot of `milos-fairphone-fp6.dts` or
+ath11k's `Kconfig` (the content is unchanged; only the position and context
+moved).
 
-Verification chain on v7.3, where the two trees exist to compare against,
-each step byte-identical:
-1. kernel.org v7.3 + `milos/` == the milos-mainline `v7.3.0-milos` tarball
-   (sha512 pinned by postmarketOS)
-2. … + `catcrafts/` == the Catcrafts `combined-stable` tree
-3. … + `debian/` + `mobian/` == exactly those two deltas
+Verification on v7.3.7, where the two trees exist to compare against, each
+step byte-identical except for `fp6_defconfig`:
+1. kernel.org v7.3.7 + `milos/` == the `v7.3.7-milos` tree
+2. … + `catcrafts/` == the `combined-stable` tree
+
+Two patches that 7.3.10 includes were added for that comparison: "mark egpio
+as a GPIO pin function" and "set drvdata before registering clocks". On
+v7.3.10 the lines the series adds and removes are the same, without those two.
 
 The whole series applies with `patch -p1 -F0`, as `dpkg-source` 3.0 (quilt)
 does: no binary, rename or mode-change hunks. Tooling:
@@ -69,28 +72,25 @@ the series as its version: change `KSERIES` in that package's `debian/rules`
 when the series changes, and installed phones get the new kernel as an
 upgrade.
 
-7.3.7 includes six of the patches: the camcc and videocc bindings and the
-camera power domains from `milos/`; the DPS310 shift-enable bit, the UFS
-power-down during suspend and the qrtr HELLO fix from `catcrafts/`. The other
-100 apply with `git am`, which takes no fuzz, and each one's diff is the same
-as on v7.3 apart from line numbers.
+When milos-mainline merges a stable release into its branch, list its commits
+with `git log --no-merges v<stable>..<tag>`. The forge's commit page puts the
+merged stable commits in between, so the ones made before the merge are easy
+to miss.
 
 ### Rebuilding the series from upstream
 
 The patches aren't stored in this repository. `kernel/regen.sh` fetches each
 upstream commit as a patch (`kernel/upstream.txt`, in series order), applies
-them with `git am` on kernel.org's v7.3.7, regenerates the series with
+them with `git am` on kernel.org's v7.3.10, regenerates the series with
 `git format-patch`, and checks every patch against `kernel/patches.sha256`
 (without its first line, which carries a commit id). It then assembles the
 source package: `qcom-linux` at tiol's pinned commit, `kernel/packaging/*.patch`,
 `milos.config`, `README.milos-linux` and the series.
 
-The rebase that linearized `combined-stable` resolved five Catcrafts patches by
-context: the three re-placed DTS hunks above, plus "add IMU" and "reserve a
-ramoops region", whose context differs at that point of the linear series.
-Upstream's version of those doesn't apply with `git am`, so `kernel/fixups/`
-holds a diff from each upstream patch to the published one (hunk positions and
-context lines only). `kernel/make-fixups.sh` recomputes them after a resync.
+The seven re-placed patches don't apply with `git am` as upstream has them, so
+`kernel/fixups/` holds a diff from each upstream patch to the published one
+(hunk positions and context lines only). `kernel/make-fixups.sh` recomputes
+them after a resync.
 
 ## Config fragment (`milos.config`)
 
@@ -110,8 +110,8 @@ Among the overrides:
   devfreq governors, `THERMAL_EMULATION`, `UFS_BSG`.
 - `WCD938X_SDW`: the FP6 has no WCD938x; its microphone codec is the WCD9378.
 
-The rewrite is a 75-symbol device-delta fragment in the style of `sc7280.config`:
-clocks and I²C built in, drivers as modules. Three non-obvious lines:
+The rewrite is a 76-symbol device-delta fragment in the style of `sc7280.config`:
+clocks and I²C built in, drivers as modules. The non-obvious lines:
 
 - `MEDIA_PLATFORM_SUPPORT=y`: with `EXPERT=n`, `MEDIA_SUPPORT_FILTER` silently
   drops CAMSS and Iris otherwise.
@@ -119,6 +119,8 @@ clocks and I²C built in, drivers as modules. Three non-obvious lines:
   in the base layers. Without them the UFS inline crypto engine isn't built,
   its supplier `sync_state` never fires, and power domains stay on. FP5 hit
   the same problem (qcom-linux issue #60).
+- `VIDEO_S5KKD1`, `VIDEO_IMX896` and `VIDEO_OV13B10` together: CAMSS registers
+  no camera before every sensor in the device tree has bound.
 - `SND_SOC_WCD9378_SDW`, `VIDEO_IMX896`, `VIDEO_DW9784`, `QMC6308`,
   `HW_RANDOM_QCOM` for the Catcrafts drivers.
 
@@ -132,7 +134,7 @@ them, because Debian's base layers already build them.
 
 Validation: `tools/run-olddefconfig.sh` resolves the layers in a network-less
 container (`tools/Containerfile.kconfig`, Debian's aarch64 gcc), and
-`tools/fragcheck.py` compares requested with resolved values: 75/75 kept.
+`tools/fragcheck.py` compares requested with resolved values: 76/76 kept.
 `tools/dt-driver-check.py` maps every compatible in the FP6/Milos DT to its
 driver's Kconfig symbol: 187 covered, the rest explained (QCE disabled in the DT,
 VL53L1X left off as Catcrafts does, nodes without drivers).
@@ -181,7 +183,7 @@ boot image rewritten → boots).
 
 - tiol's MR !58 for 7.2 was closed unmerged. **Talk to tiol first**, so the
   effort isn't forked.
-- 69 Catcrafts patches are mostly not posted upstream. Mobian says it doesn't
+- The 89 Catcrafts patches are mostly not posted upstream. Mobian says it doesn't
   package heavily device-specific kernels, so the more of `catcrafts/` reaches
   the lists, the easier the MR. The audio parts matter most (no microphone without them).
 - Mobian may want an LTS base rather than 7.3.

@@ -5,11 +5,11 @@
  
  diff --git a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -index 345e6a3ad9fd..dd4a12e51931 100644
-+index 7d9da2448..6a878ad0e 100644
++index 50066d4b4..f5dbd777e 100644
  --- a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
  +++ b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -@@ -27,6 +27,34 @@
-+@@ -27,6 +27,34 @@ aliases {
++@@ -28,6 +28,34 @@ aliases {
   		serial1 = &uart11;
   	};
   
@@ -20,7 +20,7 @@
 -@@ -1070,6 +1098,14 @@
 - 			       <13 1>, /* NC */
 - 			       <63 2>; /* WLAN UART */
-+@@ -1175,6 +1203,14 @@ pd-pins {
++@@ -1295,6 +1323,14 @@ pd-pins {
 + 		};
 + 	};
   

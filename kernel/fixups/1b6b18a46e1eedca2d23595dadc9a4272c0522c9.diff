@@ -5,11 +5,11 @@
  
  diff --git a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -index dd4a12e51931..852dfbba8c48 100644
-+index 6a878ad0e..1b16fa595 100644
++index f5dbd777e..584746da0 100644
  --- a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
  +++ b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -@@ -55,6 +55,49 @@
-+@@ -55,6 +55,49 @@ magnetometer@2c {
++@@ -56,6 +56,49 @@ magnetometer@2c {
   		};
   	};
   
@@ -20,7 +20,7 @@
 -@@ -1098,6 +1141,22 @@
 - 			       <13 1>, /* NC */
 - 			       <63 2>; /* WLAN UART */
-+@@ -1203,6 +1246,22 @@ pd-pins {
++@@ -1323,6 +1366,22 @@ pd-pins {
 + 		};
 + 	};
   

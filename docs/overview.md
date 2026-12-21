@@ -50,7 +50,6 @@ the patches described in [components/modem-and-volte.md](components/modem-and-vo
 
 | Area | Why |
 |---|---|
-| Front camera | Samsung S5KKD1: no driver exists |
 | 5G SA (T-Mobile US) | Registers packet-only: no SMS path (imsd doesn't do SMS over IP), and data stalls. The modem is kept on LTE ([fp6-lte-pin](components/modem-and-volte.md#fp6-lte-pin)) |
 | 5 GHz WiFi | Board data, see above |
 | GPS | Needs ModemManager patches (Catcrafts carries them; upstream MR in draft) |
@@ -59,7 +58,8 @@ the patches described in [components/modem-and-volte.md](components/modem-and-vo
 ### Untested
 
 Fingerprint (needs Catcrafts' fingerprintd, and the focal64 trustlet
-extracted), NFC (kernel driver present, no userspace), eSIM management (lpac),
+extracted), the front camera (kernel driver present since 7.3.10-1), NFC
+(kernel driver present, no userspace), eSIM management (lpac),
 video decoding (Iris), Wi-Fi calling, USB-C audio and display, Plasma
 Mobile (imsd-plasma is built but unused), Catcrafts' `fp6-charging-mode` (for
 the 70–80 % charge limit) and `callaudioshim`, **emergency calls**, and any
@@ -122,7 +122,7 @@ droid-juicer config ──► │                                               
 | Mic codec | Qualcomm WCD9378 (SoundWire) | `snd-soc-wcd9378` (Catcrafts) |
 | Main camera | Sony IMX896 (C-PHY) + DW9784 OIS/AF | `imx896`, `dw9784` (Catcrafts) |
 | Ultra-wide | OmniVision OV13B10 | `ov13b10` |
-| Front camera | Samsung S5KKD1 | none |
+| Front camera | Samsung S5KKD1 | `s5kkd1` (milos-mainline, Catcrafts) |
 | IMU | TDK ICM-42631 | `inv-icm42600-spi` |
 | Magnetometer | QST QMC6308 | `qmc6308` |
 | Barometer | Goertek SPL07-003 | `dps310` (Catcrafts) |

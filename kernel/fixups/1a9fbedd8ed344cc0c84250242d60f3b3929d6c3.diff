@@ -5,11 +5,11 @@
  
  diff --git a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -index 345e6a3ad9fd..1e50eb4a2345 100644
-+index d008833d4..b05c3e748 100644
++index 42c0c30ae..138ed91a2 100644
  --- a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
  +++ b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
 -@@ -206,6 +206,16 @@
-+@@ -293,6 +293,16 @@ vph_pwr: regulator-vph-pwr {
++@@ -291,6 +291,16 @@ vph_pwr: regulator-vph-pwr {
   		regulator-boot-on;
   	};
   

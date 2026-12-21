@@ -1,0 +1,37 @@
+--- a/a36d6b7bc114782cfb93aaf3aa22809c3655b5aa.patch
++++ b/a36d6b7bc114782cfb93aaf3aa22809c3655b5aa.patch
+@@ -21,10 +21,10 @@
+  1 file changed, 29 insertions(+), 17 deletions(-)
+ 
+ diff --git a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
+-index 8bb109ce7381..a90932e53299 100644
++index 99a177902..2bb996442 100644
+ --- a/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
+ +++ b/arch/arm64/boot/dts/qcom/milos-fairphone-fp6.dts
+-@@ -639,13 +639,13 @@
++@@ -778,13 +778,13 @@ &camss {
+  	status = "okay";
+  
+  	ports {
+@@ -45,7 +45,7 @@
+  
+  		port@1 {
+  			csiphy1_ep: endpoint {
+-@@ -684,20 +684,25 @@
++@@ -823,20 +823,25 @@ camera@1a {
+  		assigned-clock-rates = <24000000>;
+  
+  		reset-gpios = <&tlmm 40 GPIO_ACTIVE_LOW>;
+@@ -81,9 +81,9 @@
+  	};
+  
+  	eeprom@50 {
+-@@ -1190,6 +1195,13 @@
+- 			       <13 1>, /* NC */
+- 			       <63 2>; /* WLAN UART */
++@@ -1417,6 +1422,13 @@ sensor_i2c_default: sensor-i2c-default-state {
++ 		bias-disable;
++ 	};
+  
+ +	cam0_rst_n_default: cam0-rst-n-default-state {
+ +		pins = "gpio40";

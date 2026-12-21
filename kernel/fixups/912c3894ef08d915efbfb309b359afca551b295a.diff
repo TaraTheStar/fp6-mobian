@@ -1,0 +1,21 @@
+--- a/912c3894ef08d915efbfb309b359afca551b295a.patch
++++ b/912c3894ef08d915efbfb309b359afca551b295a.patch
+@@ -18,7 +18,7 @@
+  1 file changed, 1 insertion(+), 1 deletion(-)
+ 
+ diff --git a/drivers/net/wireless/ath/ath11k/Kconfig b/drivers/net/wireless/ath/ath11k/Kconfig
+-index 1375591a3394..73456a060bc3 100644
++index a6f84d99f..d9855b4f2 100644
+ --- a/drivers/net/wireless/ath/ath11k/Kconfig
+ +++ b/drivers/net/wireless/ath/ath11k/Kconfig
+ @@ -14,7 +14,7 @@ config ATH11K_AHB
+@@ -27,6 +27,6 @@
+  	depends on REMOTEPROC
+ -	depends on QCOM_RPROC_COMMON || QCOM_RPROC_COMMON=n
+ +	select QCOM_RPROC_COMMON
+- 	help
+- 	  This module adds support for AHB bus
+- 
++ 	select RPMSG
++ 	select QRTR
++ 	select QRTR_SMD
