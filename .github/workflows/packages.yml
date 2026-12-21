@@ -1,7 +1,8 @@
 # Build the kernel, imsd and fp6-mobian-support packages with the same script
 # as a local build (tools/fp6-build.sh -d). A tag publishes them as a GitHub
 # release; docs.yml then rebuilds the apt repository on the Pages site from
-# the releases. No image is built here: an image carries its builder's LUKS
+# the releases. A tag vX-rcN makes a pre-release, a candidate; the tag vX on
+# the same commit then ships the candidate's packages without a new build. No image is built here: an image carries its builder's LUKS
 # volume key and SSH key, so it is nobody's to publish.
 name: packages
 
@@ -26,7 +27,25 @@ permissions:
   contents: read
 
 jobs:
+  # Which candidate this tag promotes, if any
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      candidate: ${{ steps.candidate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: candidate
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rc=$(tools/release-check.sh candidate "$GITHUB_REF_NAME" "$GITHUB_SHA")
+          echo "tag=$rc" >>"$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.candidate == ''
     strategy:
       fail-fast: false
       matrix:
@@ -117,33 +136,55 @@ jobs:
           key: ${{ steps.kernel.outputs.cache-primary-key }}
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build
+    # A promotion skips the build, which would skip this job too without the
+    # explicit condition
+    if: >-
+      !cancelled() && startsWith(github.ref, 'refs/tags/') &&
+      needs.plan.result == 'success' &&
+      (needs.build.result == 'success' || needs.plan.outputs.candidate != '')
+    needs: [plan, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      CANDIDATE: ${{ needs.plan.outputs.candidate }}
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
+        if: env.CANDIDATE == ''
         with:
           pattern: packages-*
           merge-multiple: true
           path: out
 
+      - name: Take the candidate's packages
+        if: env.CANDIDATE != ''
+        run: gh release download "$CANDIDATE" --dir out
+
+      - run: tools/release-check.sh versions out
+
       - name: Publish the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           cd out
           # The binaries and, next to them, the source they were built from
           ls ./*.dsc ./*.orig.tar.xz ./*.debian.tar.xz >/dev/null
+          pre=""
+          if printf '%s\n' "$TAG" | grep -qE -- '-rc[0-9]+$'; then pre=--prerelease; fi
           {
             echo "Packages for the Fairphone (Gen. 6), built by the \`packages\` workflow from this tag."
-            echo "Install them from the apt repository: see the install page."
+            if [ -n "$pre" ]; then
+              echo "A release candidate, for testing: the apt repository has it in the suite \`forky-rc\`."
+            else
+              echo "Install them from the apt repository: see the install page."
+            fi
+            [ -z "$CANDIDATE" ] || echo "The same files as $CANDIDATE."
             echo
             echo '```'
             sha256sum -- *
             echo '```'
           } >../notes.md
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "$TAG" --notes-file ../notes.md -- *
+              --title "$TAG" --notes-file ../notes.md ${pre:+"$pre"} -- *

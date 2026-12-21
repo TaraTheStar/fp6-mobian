@@ -45,19 +45,28 @@ jobs:
       - uses: actions/checkout@v7
 
       # The newest few releases, so the previous kernel stays installable;
-      # for a file two releases share, the newer one wins
+      # for a file two releases share, the newer one wins. And the newest
+      # candidate, unless a release has caught up with it
       - name: Fetch the released packages
         id: fetch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir debs
+          mkdir debs rc
           # By version, not by date: a release moved to another tag counts
           # as created that day
-          for tag in $(gh release list --exclude-drafts --exclude-pre-releases \
-                           --json tagName --jq '.[].tagName' | sort -rV | head -n 3); do
+          gh release list --limit 1000 --exclude-drafts --json tagName,isPrerelease \
+              --jq '.[] | "\(.isPrerelease) \(.tagName)"' >tags.txt
+          releases=$(sed -n 's/^false //p' tags.txt | sort -rV | head -n 3)
+          for tag in $releases; do
             gh release download "$tag" --pattern '*.deb' --dir debs --skip-existing || true
           done
+          newest=$(printf '%s\n' "$releases" | head -n 1)
+          rc=$(sed -n 's/^true //p' tags.txt | grep -E -- '-rc[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -n "$rc" ] && [ "${rc%-rc*}" != "$newest" ] &&
+             [ "$(printf '%s\n' "$newest" "${rc%-rc*}" | sort -V | tail -n 1)" = "${rc%-rc*}" ]; then
+            gh release download "$rc" --pattern '*.deb' --dir rc
+          fi
           if ls debs/*.deb >/dev/null 2>&1; then
             echo "published=yes" >>"$GITHUB_OUTPUT"
           fi
@@ -70,7 +79,7 @@ jobs:
           GNUPGHOME=$(mktemp -d)
           export GNUPGHOME
           printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --quiet --import
-          tools/apt-repo.sh debs apt
+          tools/apt-repo.sh debs rc apt
           rm -rf "$GNUPGHOME"
 
       - uses: actions/upload-artifact@v7
