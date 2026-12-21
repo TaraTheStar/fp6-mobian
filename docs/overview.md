@@ -21,7 +21,7 @@ the patches described in [components/modem-and-volte.md](components/modem-and-vo
 | Speakers | 2× AW88261 |
 | Microphone | Bottom mic (AMIC1) through the WCD9378 codec |
 | Sensors | Accelerometer/gyro (ICM-42631), magnetometer (QMC6308), barometer (SPL07-003) and light/proximity (STK36C61) all probe and show up in IIO. Per-sensor behaviour in Phosh (auto-rotate, proximity in calls) hasn't been checked one by one yet |
-| Rear cameras | Main IMX896 and ultra-wide OV13B10 via libcamera and PipeWire, 720p and 1080p |
+| Cameras | Main IMX896, ultra-wide OV13B10 and front S5KKD1 via libcamera and PipeWire, 1080p |
 | Battery | Level and charging via battmgr |
 | Haptics | Vibration works, including key-press feedback in the unl0kr passphrase prompt |
 | Remote processors | adsp, cdsp, modem, wpss all running. Mobian's userspace pd-mapper is enough; the in-kernel one is not needed |
@@ -39,7 +39,7 @@ the patches described in [components/modem-and-volte.md](components/modem-and-vo
 | Bluetooth | Controller powers up. Pairing and audio untested |
 | Call audio | Earpiece only, through WebRTC echo cancellation. A slight echo remains for the far end |
 | VoLTE after boot | If the first P-CSCF the network offers is dead, registration takes about 2 minutes (one failed attempt, then the next P-CSCF) |
-| Cameras | No autofocus and no sensor tuning in Debian's libcamera 0.7.2, so images are soft and exposure is weak. GNOME Snapshot shows a black screen when switching cameras. Confirmed: the ultra-wide fails to preroll while the main camera streams. Inferred, not confirmed: Snapshot opens the new camera before closing the old one |
+| Cameras | No autofocus and no sensor tuning in Debian's libcamera 0.8.0, so images are soft, and exposure and colours can be well off. One camera at a time: GNOME Snapshot sometimes shows a black screen when switching ([details](components/sensors-and-cameras.md#cameras)) |
 | Charging from a PC port | Input stays capped at 100 mA on a plain USB port: mainline never tells the battery firmware (battmgr) that the USB gadget is configured. The phone discharges while it says "charging". Use a wall charger |
 | Charge limit | Charging stops at 70–80 %, set by the battery firmware |
 | SMS | Once, the first SMS sent after boot failed and the retry worked. Not reproduced |
@@ -58,8 +58,7 @@ the patches described in [components/modem-and-volte.md](components/modem-and-vo
 ### Untested
 
 Fingerprint (needs Catcrafts' fingerprintd, and the focal64 trustlet
-extracted), the front camera (kernel driver present since 7.3.10-1), NFC
-(kernel driver present, no userspace), eSIM management (lpac),
+extracted), NFC (kernel driver present, no userspace), eSIM management (lpac),
 video decoding (Iris), Wi-Fi calling, USB-C audio and display, Plasma
 Mobile (imsd-plasma is built but unused), Catcrafts' `fp6-charging-mode` (for
 the 70–80 % charge limit) and `callaudioshim`, **emergency calls**, and any

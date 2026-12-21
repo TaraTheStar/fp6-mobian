@@ -31,23 +31,30 @@ compass and barometer readings.
 |---|---|---|
 | Main | Sony IMX896 (LYT-700C), C-PHY, DW9784 OIS/AF | streams via libcamera and PipeWire, 720p and 1080p |
 | Ultra-wide | OmniVision OV13B10 | streams, same |
-| Front | Samsung S5KKD1 (CCI1, address 0x3d) | `s5kkd1` driver in the kernel since 7.3.10-1; not tested here |
+| Front | Samsung S5KKD1 (CCI1, address 0x3d) | streams, 1080p, with the kernel since 7.3.10-1 |
 
 Kernel support: CAMSS for milos and the S5KKD1 and OV13B10 drivers from
 `milos/`; C-PHY, IMX896, DW9784 and fixes to the rest from `catcrafts/`.
 
 **Limits:**
-- **One sensor at a time:** both sensors share one CAMSS media device, and
-  switching cameras in GNOME Snapshot shows a black screen. Reopening Snapshot
-  works. Confirmed: the ultra-wide fails to preroll while the main camera
-  streams. Inferred, not confirmed: Snapshot opens the new camera before
-  closing the old one. If that's the cause, the fix belongs in Snapshot or the
-  PipeWire libcamera plugin.
-- **Image quality:** Debian's libcamera 0.7.2 lacks the 16 patches Catcrafts
-  carries on the same version: sensor helpers and properties for IMX896 and
-  OV13B10, softISP autofocus, an AWB clamp. Without them the ultra-wide is soft
-  and auto-exposure is weak. Some of those patches are already upstream merge
-  requests by others.
+- **One sensor at a time:** the sensors share one CAMSS media device, and
+  switching cameras in GNOME Snapshot sometimes shows a black screen.
+  Switching again or reopening Snapshot works. Confirmed outside Snapshot:
+  while one rear camera streams, opening the other fails, because
+  libcamera can't link its CSIPHY to the CSID in use ("Device or resource
+  busy"). Closing the first camera before opening the next works. Inferred, not
+  confirmed: Snapshot opens the new camera before closing the old one. If
+  that's the cause, the fix belongs in Snapshot or the PipeWire libcamera
+  plugin.
+- **Main camera without frames:** in 2 of 22 starts the main camera delivered
+  no frames and logged no error, both times right after another camera had
+  closed. Not reproduced since; the cause is unknown.
+- **Image quality:** Debian's libcamera (0.8.0) has no sensor helper, static
+  properties or tuning file for any of the three sensors and falls back to
+  `uncalibrated.yaml`. Exposure and colours can be well off, and the ultra-wide
+  is soft. Catcrafts carries 16 patches on libcamera 0.7.2: helpers and
+  properties for IMX896 and OV13B10, softISP autofocus, an AWB clamp. Some of
+  them are already upstream merge requests by others.
 - **All or none:** CAMSS registers no camera before all three sensors have
   bound, so one that fails to probe takes the others with it.
 
